@@ -1,0 +1,10 @@
+# Working on these skills
+
+- Every skill starts with the **brand gate**: it reads the brand, and with no brand it
+  tells the person what would be guessed before anything is made. Without it people get
+  the same generic result as everybody else, so no skill ships without it.
+- The text lives in `brand_gate.py`. After adding or changing a skill run
+  `python3 brand_gate.py`; `python3 brand_gate.py --check` must pass before a push.
+  Never edit the block inside a `SKILL.md`.
+- A new skill gets the full gate by itself. `LIGHT` is for technical steps on existing
+  material, `NONE` only for skills that make the brand or only measure something.

@@ -25,6 +25,7 @@ PRIVATE_FILES = ["odobrene_grafike.jpg"]
 # committed (it would publish the very names it removes).
 sys.path.insert(0, HERE)
 from private_map import GENERIC, LEAKS
+import brand_gate
 NOTE = "\n> `$SKILLS` below is the folder that holds this skill's folder: the parent of the base directory shown when the skill loads (the plugin's `skills/` folder).\n"
 
 def sh(*a, **k): return subprocess.run(a, cwd=HERE, check=True, text=True, **k)
@@ -37,6 +38,7 @@ def prepare(only=None):
         # so a skill never points at a newer file the repo doesn't have yet
         sh("rsync", "-a", *(["--copy-links"] if only else []), "--delete", "--exclude", "__pycache__",
            "--exclude", ".DS_Store", "--exclude", "examples/", *sum((["--exclude", x] for x in PRIVATE_FILES), []), f"{SRC}/{s}/", f"{DST}/{s}/")
+    brand_gate.run()   # the copy above has no brand gate: write it back in
     bad = []
     for root, _, files in os.walk(DST):
         for f in files:
@@ -59,6 +61,8 @@ def prepare(only=None):
     print("clean - review the diff (git diff --cached), then: publish.py push \"what changed\"")
 
 def push(msg, part):
+    if gone := brand_gate.run(check=True):
+        sys.exit("no brand gate in: " + ", ".join(gone) + " - run python3 brand_gate.py")
     pj = os.path.join(HERE, "video-edit", ".claude-plugin", "plugin.json")
     sh("git", "add", "-A")
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=HERE).returncode == 0:
