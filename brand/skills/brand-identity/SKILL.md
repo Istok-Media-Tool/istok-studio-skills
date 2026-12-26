@@ -89,6 +89,14 @@ your ideal customer" badly, but they easily send a screenshot of a message,
 comments, reviews, a voice note or old posts. Ask for that material first and
 read the customer, their words and the real stories out of it.
 
+**How they talk.** Ask for one sample of the person's own words, as its own
+question, before you write any copy for the brand:
+
+> Pošalji mi nešto što si već napisao ili rekao: poruku kupcu, objavu, video. Ako nemaš ništa, ispričaj mi kao prijatelju kako je sve počelo. Slobodno izdiktiraj, ne ulepšavaj.
+
+Never ask "what is your tone of voice": nearly everyone answers "professional but
+friendly", and every brand ends up the same. What the sample is for: section 7.
+
 Then find **the one idea**: a picture, a custom, an object or a movement that
 belongs to this brand and that a competitor could not put on their page. Good
 sources: where the thing comes from, what it does in the hand, a local story,
@@ -251,9 +259,43 @@ Name the files `template--<id>.jpg` and `book--<name>.jpg`.
 one don't example. "Be modern" is not a rule. "One pair of colours in one
 picture" is. Always cover text over a picture and captions.
 
-For the voice, write the same post in two tones, with the customers' own words,
-and let them pick. Then the words the brand uses, the words it never uses, and
-two sentences in its voice next to two that anyone could have written.
+**The voice comes from the person, never from you.** There is no default tone: not
+playful, not "warm and friendly". A serious person gets a serious brand. Talk to
+them the way they write to you: the questions here use "ti", switch to "vi" if they do.
+
+1. **Listen to the sample** from section 1. Note only what is there, each with a
+   quote: do they joke, how long are the sentences, "ti" or "vi", "ja" or "mi",
+   which words come back, plain or trade words, how they praise their own thing.
+   Short messages typed to you are a hint, not a sample. A text an agency or an AI
+   wrote is not their voice: ask who wrote it if it sounds like that.
+2. **Write the same post three ways**, about their real product, same facts, same
+   length: one closest to how they already talk, one more serious, one looser. Use
+   another real fact than the one in the sample, or they only recognise their own
+   message. Already very serious: the next step up is official and impersonal.
+   Mix the order, don't say which is which and don't recommend one yet. Ask:
+
+   > Koju bi objavio pod svojim imenom, a koju nikad?
+
+   The "never" says as much as the choice. "A bit of the first, a bit of the third":
+   write that one version and ask again.
+3. **Say it back in one sentence they can deny**: "Ozbiljan si, kratak, ne šališ se
+   i obraćaš se sa vi. Je l' to ti?" Correct it until they say yes.
+
+No sample and they don't want to give one: still write the three, spread wide
+apart, and let them choose. Nobody has chosen yet: leave `voice` empty, save your guess
+only as a `proposed` rule, and say that the tone is still a guess.
+
+**A personal brand sounds like the person. A company doesn't have to**: a serious
+owner may sell toys. For a company, put the customers' own words next to the
+owner's sample, ask who is speaking (the owner, the team, the brand), and make the
+three versions from both.
+
+After the yes, save: `voice` as plain facts (sentence length, ti / vi, ja / mi, humour yes
+or no), and one `approved` voice rule whose "do" is a sentence from the version they
+chose and whose "don't" is one from the version they would never publish. Then show them
+the words the brand uses and the words it never uses, 3-6 of each, and save the
+ones they confirm. Two languages: check the tone in
+each one; ti / vi doesn't carry over to English.
 
 ## 8. Look at it
 
@@ -279,7 +321,7 @@ customer story") and ask for that one thing.
 
 | What | Tool |
 |---|---|
-| idea, look, voice, words, languages | `update_brand` (Serbian and English) |
+| idea, look, voice, words, languages | `update_brand` (in English; quotes, slogans and names stay as they are) |
 | colours and fonts; captions | `set_fonts_colors`, `set_subtitle_style` |
 | customers' words, real stories, filming space, look of videos and graphics | `update_brand` (`customer_voice`, `stories`, `space`, `visual_style`) |
 | logo with its use and mistakes, sizes, icons, filming rules | `set_identity` |

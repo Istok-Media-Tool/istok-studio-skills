@@ -102,7 +102,7 @@ Go through this list, because these are the usual ones:
 - colours: the same colour in several hexes; site and profile that look like two brands;
 - photographs: light, background, distance, filters; phone next to studio;
 - graphics and Canva templates that came from outside the brand;
-- voice: formal and informal "you", emoji, two languages, mixed dialects (ekavica and ijekavica), the brand speaking as "I" and as "we";
+- voice: formal and informal "you", emoji, two languages, mixed dialects (ekavica and ijekavica), the brand speaking as "I" and as "we". Their posts are the sample for the voice steps in section 7 of SKILL.md, but ask who wrote them: an agency's tone is not theirs until they say so;
 - names: the same product written in several ways; opening hours, prices, addresses that differ between site and profile;
 - captions in videos: each video in its own style;
 - readability: contrast below 4.5 for small text (`brand_tools.py contrast`), text too small for a phone.
