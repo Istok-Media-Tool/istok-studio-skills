@@ -1,6 +1,6 @@
 ---
 name: brand-identity
-description: Build a brand's visual identity and write it into Istok Studio as an AI-ready brand book (Brand Context) - one idea, 2-3 authentic graphic directions, then logo, colours, type, illustration, photography, motion, 6-10 post templates an AI can rebuild, rules with do / don't, voice. Also takes a DEVELOPED brand - reads the identity from a pasted Instagram, site or PDF brand book, finds inconsistencies (too many fonts, logos, slogans, colours) and agrees with the person on one system - and does refreshes and rebrands with before / after. Use for "napravi vizuelni identitet", "napravi brend identitet", "napravi brand book", "smisli izgled brenda", "boje i fontovi za brend", "napravi šablone objava", "ne sviđa mi se kako brend izgleda", "rebrending", "već imam brend", "pokupi identitet sa sajta", "evo moj brand book", "proveri da li je brend konzistentan", "make a brand identity", "brand guidelines", "brand audit", "post templates". Runs AFTER brand-name when the brand has no name yet.
+description: Build a brand's visual identity and write it into Istok Studio as an AI-ready brand book (Brand Context) - one idea, 2-3 authentic graphic directions, logo, colours, type, illustration, photography, motion, outdoor and real-world ideas (van, shop, street, event), 6-10 post templates an AI can rebuild, rules, voice. Also takes a DEVELOPED brand - reads the identity from an Instagram, site or PDF brand book, finds inconsistencies and agrees on one system - and does rebrands with before / after. Use for "napravi vizuelni identitet", "napravi brend identitet", "napravi brand book", "smisli izgled brenda", "boje i fontovi za brend", "napravi šablone objava", "rebrending", "već imam brend", "pokupi identitet sa sajta", "evo moj brand book", "proveri da li je brend konzistentan", "smisli outdoor", "ideje za bilbord", "brendiranje prostora", "brendiranje događaja", "make a brand identity", "brand guidelines", "brand audit", "post templates", "outdoor ideas". Runs AFTER brand-name when there is no name yet.
 ---
 
 > `$SKILL` below is the folder of this skill (the base directory shown when the skill loads).
@@ -179,9 +179,12 @@ only at the end.
    for text is. One ready prompt.
 7. **Motion**: how the logo arrives and leaves, in seconds, and its one sound.
 8. **Icons**: one stroke, one patch of colour, the 6-10 this brand needs.
-9. **In the world**: the 3-5 things this brand really has or will have (pack,
-   bag, van, sign, stand). Print (billboard, lightbox, flyer, label) only when
-   the brand needs it. Never a wall of mockups for show.
+9. **In the world**: 4-6 ideas for places and objects that only this brand could
+   have (Dodola, a brand about rain: "the umbrella is our billboard"), at least two
+   of them cheap enough to do this week. **Read `$SKILL/in-the-world.md` now and
+   follow it**: moments first, then objects, twelve ideas, then the tests. Show the
+   ideas as sentences before making pictures. Never a wall of mockups with a logo.
+   Print files (billboard, label, flyer) only when the brand really needs them.
 
 ### Making pictures
 
@@ -305,6 +308,7 @@ profile grid. Fix before showing:
 - diacritics cut off, text outside the safe area, text touching the subject;
 - a logo that differs from the SVG; letters an image model drew;
 - two templates that look the same; a picture that would suit any brand;
+- an idea in the world that still works with a competitor's logo on it;
 - small text under 30 px or under contrast 4.5.
 
 Then the hard test: give one template's prompt from the page to a helper agent
