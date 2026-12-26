@@ -116,7 +116,9 @@ editorial", "fresh light and green"), then let them choose in the picker:
   the person's login.
 - write `candidates.json` (`[{id, url | path, direction, source, note}]`)
   and open the picker: `python3 $SKILLS/website/scripts/picker.py
-  candidates.json --out picks.json --lang sr` (lang `en` for English). The
+  candidates.json --out picks.json --lang sr --history history --title
+  "<what this round is>"` (lang `en` for English; `--history` is required,
+  see "Process history" below). The
   person clicks once = like, twice = not for me, may add a comment per image,
   then "Send"; read `picks.json`.
 - Read the likes AND the dislikes (what they reject is as useful), then do a
@@ -162,6 +164,35 @@ When all six blocks are answered, write `brief.md` in the project folder
 (the template's shape) and show the person a short summary: the art
 direction, the section list with what goes in each, the image list. **Build
 only after they say OK.** Changes later go into `brief.md` first.
+
+## Process history (always, from the first round)
+
+The person will want to show later how the site was made (to a client, a
+partner, in a reel). The picker runs on localhost and its link dies the
+moment it stops, and Pinterest / search image links expire - so nothing of
+the process may live only in a link. Keep one `history/` folder in the
+project with `scripts/history.py`:
+
+- **Every inspiration round** goes through the picker with `--history
+  history` (round numbers count up by themselves). It keeps local copies of
+  all images, `round_<n>.json` + `round_<n>.html` (likes in gold, dislikes in
+  red, comments) and rebuilds `history/index.html`. A round decided in chat
+  instead of clicks: record it with `history.py round --dir history --round
+  <n> --candidates c.json [--picks p.json] --text "<what they said>"`.
+- **Every decision and test** right when it happens: `history.py add --dir
+  history --kind decision|test|note|handover --title "..." --text "<what was
+  decided and why, in the person's words>" --image <screenshot or file>`.
+  E.g. the art direction OK, a colour test with its screenshot, the chosen
+  variant, generated scenes, the first full-page screenshots, the handover zip.
+- `history/index.html` is the whole story on one page, oldest step first,
+  with only relative paths - it opens from the folder, from a zip, or online.
+- **A link that lasts:** when the person wants to show it, publish the folder
+  (ask first): as a private Claude artifact (artifacts `publish_files` with
+  every file of `history/`, `index.html` as entry - they share it themselves),
+  or on Vercel (`vercel deploy --prod --yes` in `history/`). Give that link,
+  never a localhost one. Put `history/` in any handover zip.
+- Text in the history is the person's own words and real facts; probe text
+  on test pages is marked as probe text.
 
 ## Step 2 - the structure
 
@@ -261,4 +292,6 @@ framework only if the person needs one.
 
 - `brief_template.md` - the brief checklist and the shape of `brief.md`.
 - `scripts/picker.py` - the inspiration picker (like / not for me per image,
-  comments, result in `picks.json`).
+  comments, result in `picks.json`; with `--history` the round is kept for good).
+- `scripts/history.py` - the process history (`add`, `round`, `build`):
+  every round, decision and test on one static page that outlives every link.

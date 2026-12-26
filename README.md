@@ -121,6 +121,11 @@ directions on your own posts, then builds the logo, colours, type, pictures and
 6-10 post templates. Everything lands on the brand's page in Istok Studio, where
 each template has a button that opens Claude or ChatGPT with a prompt for that post.
 
+Already have a brand? Say **"već imam brend, evo sajt i Instagram"** / **"here is
+my brand book"** and paste a link or a PDF. Claude reads the identity out of it,
+shows where it falls apart (five headline fonts, three slogans), agrees with you
+on what stays, and writes the one system into Studio.
+
 ## Your own style
 
 The skills follow the Istok house style (summary: `video-edit/skills/basic/STYLE.md`). When

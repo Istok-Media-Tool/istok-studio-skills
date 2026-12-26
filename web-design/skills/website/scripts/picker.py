@@ -4,6 +4,13 @@ Inspiration picker: a local page with candidate images where the person
 clicks what they like and what they don't; their picks come back as JSON.
 
   python3 picker.py candidates.json [--out picks.json] [--port 8765] [--lang sr|en]
+                    [--history history --round 1 --title "..." --text "..."]
+
+With --history the round is also kept for good in the process history
+(history.py): local copies of every image, round_<n>.json / .html and the
+history index.html - written when the picker opens (no picks yet) and again
+on "Send" (with the picks). The localhost link dies when the picker stops;
+the history folder does not.
 
 candidates.json - a list of objects:
   {"id": "a1", "url": "https://..."  or  "path": "/abs/or/relative/file.jpg",
@@ -14,6 +21,8 @@ Click an image once = like (gold), twice = don't like (red), three times = clear
 and the server stops. Claude then reads picks.json.
 """
 import argparse, html, json, mimetypes, os, sys, threading, webbrowser
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import history as hist
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 T = {
@@ -74,9 +83,25 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("candidates"); ap.add_argument("--out", default="picks.json")
     ap.add_argument("--port", type=int, default=8765); ap.add_argument("--lang", default="en", choices=list(T))
+    ap.add_argument("--history", help="process history folder (keeps this round for good)")
+    ap.add_argument("--round", type=int, help="round number in the history (default: next)")
+    ap.add_argument("--title", default=""); ap.add_argument("--text", default="")
     a = ap.parse_args()
     base = os.path.dirname(os.path.abspath(a.candidates))
     items = json.load(open(a.candidates, encoding="utf-8"))
+
+    def keep(picks=None):
+        if not a.history:
+            return
+        os.makedirs(a.history, exist_ok=True)
+        if a.round is None:
+            done = [s.get("round", 0) for s in hist.load_log(a.history)["steps"] if s.get("kind") == "round"]
+            a.round = max(done, default=0) + 1
+        for it in items:
+            it.setdefault("_base", base)
+        hist.record_round(a.history, a.round, items, picks, a.title, a.text)
+        hist.build(a.history, lang=a.lang)
+    keep()
     body = page(items, T[a.lang]).encode()
 
     class H(BaseHTTPRequestHandler):
@@ -98,6 +123,10 @@ def main():
             for k in ("likes", "dislikes"):
                 for o in r[k]: o.update({x: items[o["i"]].get(x) for x in ("id", "url", "path", "direction", "source", "note")})
             json.dump(r, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+            try:
+                keep(r)
+            except Exception as e:
+                print("history not updated:", e, flush=True)
             self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
             print(f"saved {a.out}: {len(r['likes'])} likes, {len(r['dislikes'])} dislikes", flush=True)
             threading.Thread(target=srv.shutdown).start()

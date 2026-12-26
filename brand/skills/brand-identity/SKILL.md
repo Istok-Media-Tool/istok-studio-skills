@@ -1,6 +1,6 @@
 ---
 name: brand-identity
-description: Build the complete visual identity of a brand and write it into Istok Studio as an AI-ready brand book (Brand Context) - read what exists, find the one idea, propose 2-3 authentic graphic directions with real examples (never generic AI looks), then logo, symbol and seal, colour pairs, type, illustration world, photography, motion and applications, 6-10 finished post templates each with a layout an AI can rebuild (the page opens Claude or ChatGPT with a prompt for that exact post), rules with do / don't examples, voice. Also refreshes or rebrands an existing identity, with before / after. Use whenever someone wants a brand's look, e.g. "napravi vizuelni identitet", "napravi brend identitet", "napravi brand book", "knjiga standarda", "smisli izgled brenda", "boje i fontovi za brend", "napravi šablone objava", "ne sviđa mi se kako brend izgleda", "rebrending", "make a brand identity", "brand guidelines", "post templates". Runs AFTER brand-name when the brand has no name yet.
+description: Build a brand's visual identity and write it into Istok Studio as an AI-ready brand book (Brand Context) - one idea, 2-3 authentic graphic directions, then logo, colours, type, illustration, photography, motion, 6-10 post templates an AI can rebuild, rules with do / don't, voice. Also takes a DEVELOPED brand - reads the identity from a pasted Instagram, site or PDF brand book, finds inconsistencies (too many fonts, logos, slogans, colours) and agrees with the person on one system - and does refreshes and rebrands with before / after. Use for "napravi vizuelni identitet", "napravi brend identitet", "napravi brand book", "smisli izgled brenda", "boje i fontovi za brend", "napravi šablone objava", "ne sviđa mi se kako brend izgleda", "rebrending", "već imam brend", "pokupi identitet sa sajta", "evo moj brand book", "proveri da li je brend konzistentan", "make a brand identity", "brand guidelines", "brand audit", "post templates". Runs AFTER brand-name when the brand has no name yet.
 ---
 
 > `$SKILL` below is the folder of this skill (the base directory shown when the skill loads).
@@ -46,6 +46,17 @@ nothing is lost if the talk stops. Next time, skip what is already there.
 | Personal | their face, whole figure, the place they film in, what they wear |
 | Product | the product from several sides, the pack, where and how it is used |
 | Person behind a product | all of that, and the person working with the product |
+
+Then decide which of the three roads this is. If you can't tell, look first and ask after:
+
+| They have | Road |
+|---|---|
+| a name and an idea, little else | **New look**, below |
+| a working brand: logo, packaging, profile, maybe a PDF book | **read `$SKILL/existing-brand.md` now and follow it**; steps 1-8 here only for what is missing |
+| a look they want to be rid of | **Existing look they don't like**, below; collect and measure as in `existing-brand.md`, steps 1-4 |
+
+A pasted link to a site or a profile, or an uploaded brand book, means the second road
+until they say otherwise.
 
 **New look.** Open with exactly this question:
 
