@@ -60,7 +60,9 @@ those choices at the end.
 > **First run / "not found" errors:** `python3 scripts/setup_check.py` lists what
 > this Mac is missing (ffmpeg, ffmpeg-full, rubberband, Xcode tools, Node, Python
 > packages, the Inter font, transcription keys) with the command that installs
-> each. Run the install commands only after the person says yes.
+> each. Run the install commands only after the person says yes. On an Intel Mac
+> (`uname -m` says `x86_64`) run `bash scripts/install_intel.sh` instead of any `brew`
+> command: it brings everything ready-made. Nothing in this package needs an Apple chip.
 
 ## Why this skill exists
 

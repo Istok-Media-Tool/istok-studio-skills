@@ -120,7 +120,9 @@ brew install ffmpeg-full
 ```
 
 `ffmpeg-full` is keg-only (not symlinked into PATH) - use it explicitly for
-the subtitle burn step: `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg`.
+the subtitle burn step: `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg`. On an Intel Mac
+set up with `install_intel.sh` the plain `ffmpeg` has libass: use that wherever this
+skill names the ffmpeg-full path.
 
 **Gotcha that actually happened:** installing `ffmpeg-full` pulled in a
 newer shared `x265` and broke the regular `ffmpeg`/`ffprobe` on PATH (dyld

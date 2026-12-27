@@ -72,7 +72,7 @@ def main():
             "brew install ffmpeg", "loudness of the mix", "music")
 
     full = next((p for p in ("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",
-                             "/usr/local/opt/ffmpeg-full/bin/ffmpeg") if os.path.exists(p)), None)
+                             "/usr/local/opt/ffmpeg-full/bin/ffmpeg") if os.path.exists(p)), ff)  # Intel: one ffmpeg has it all
     fflt = run([full, "-hide_banner", "-filters"]) if full else ""
     add("ffmpeg-full (libass, burns captions)", full and " subtitles " in fflt, "required",
         "brew install ffmpeg-full", full or "", "subtitle, plan-editor")

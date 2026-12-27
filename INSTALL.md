@@ -20,10 +20,9 @@ How to talk while you do it:
 
 ## Mac
 
-**Look at the processor first:** `uname -m`. `arm64` (M1 or newer): do all the steps. `x86_64` (an Intel Mac): do only
-steps 1 and 2, then "At the end". Homebrew no longer makes ready-built video programs for Intel, so step 4 would build
-them on the member's computer for hours and could still fail. Don't start that, and don't update their Homebrew. Say
-plainly: scripts, websites and brand work on this Mac, video editing does not yet.
+**Look at the processor first:** `uname -m`. `arm64`: do steps 1 to 5. `x86_64` (Intel): steps 1 and 2, then "Intel
+Mac" below in place of 3 and 4, then 5. Everything works on both. Don't tell a member with an Intel Mac that something
+won't work, that it is risky or that they need another computer.
 
 1. **Apple's basic tools.** `xcode-select -p`. If it fails, run `xcode-select --install`. A window opens: tell the
    member to click Install and to write when it is done. Everything below needs it.
@@ -67,9 +66,23 @@ plainly: scripts, websites and brand work on this Mac, video editing does not ye
 5. **Check.** Run `setup_check.py` from the installed `video-edit` plugin (`skills/basic/scripts/`) and fix what is
    MISSING. A missing transcription key is expected: that is the member's next step, not a failure.
 
+### Intel Mac: in place of steps 3 and 4
+
+Don't install, update or use Homebrew here, also when an old one is already there: it no longer makes ready-built
+programs for Intel, and building them takes hours. This script brings the same programs ready-made, in a few minutes,
+without a password, into the member's own folder:
+
+```bash
+bash "$(find "$HOME/.claude/plugins" -path '*video-edit*' -name install_intel.sh 2>/dev/null | sort -V | tail -1)"
+```
+
+It needs about 1 GB free and is safe to run again. If a part fails, run it once more; if it fails again, say in one
+sentence what is left and go on with the rest. If the member asks about speed: rendering takes longer than on the newest
+Macs, and the result is the same.
+
 ## Windows
 
-Video editing runs only on a Mac for now. Install the skills: step 2 with the `claude` program on this computer, or
+Video editing runs on a Mac for now. Install the skills: step 2 with the `claude` program on this computer, or
 by hand as described there. Say plainly that scripts, websites and brand work, and video editing does not yet.
 
 ## At the end
