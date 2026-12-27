@@ -5,7 +5,7 @@ For Claude. The member pasted one sentence that points here. Do all of it for th
 **First, are you in the right place?** This works only in the **Code** part of the Claude app, in a session that runs
 commands on the member's own computer. In a normal chat or in Cowork, or when your commands run in a cloud machine
 (for example `uname` says Linux although they use a Mac), stop here and install nothing. Say only this, in their
-language: "This is the normal chat, the installation works in Code. Click **Code** at the top left of the Claude app,
+language: "This is the normal chat, the installation works in Code. Click the **</>** button (Code) at the top left of the Claude app,
 choose the Documents folder and paste the same message there. Under the message box you should see the folder's name
 and Local." Don't read their brand or call other tools: the installation doesn't need them.
 
@@ -19,6 +19,11 @@ How to talk while you do it:
 - Skip what is already there. If a step fails, fix it or say in one sentence what is left; don't stop the rest.
 
 ## Mac
+
+**Look at the processor first:** `uname -m`. `arm64` (M1 or newer): do all the steps. `x86_64` (an Intel Mac): do only
+steps 1 and 2, then "At the end". Homebrew no longer makes ready-built video programs for Intel, so step 4 would build
+them on the member's computer for hours and could still fail. Don't start that, and don't update their Homebrew. Say
+plainly: scripts, websites and brand work on this Mac, video editing does not yet.
 
 1. **Apple's basic tools.** `xcode-select -p`. If it fails, run `xcode-select --install`. A window opens: tell the
    member to click Install and to write when it is done. Everything below needs it.
