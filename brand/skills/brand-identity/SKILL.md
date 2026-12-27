@@ -10,6 +10,28 @@ description: Build a brand's visual identity and write it into Istok Studio as a
 Talk to the person in their language (often Serbian), in plain words, one
 question at a time. Prompts and notes for yourself are in English.
 
+## One brand book, one language
+
+**Never mix languages in a brand book.** Whoever opens it reads it from top to bottom
+in one language: titles, rules, notes under pictures, names of templates and colours,
+chapters, everything. This goes for the page in Studio and for any local page or PDF.
+
+- Studio keeps each language separately, and a missing one is filled with the other,
+  with Studio's own headings and buttons around it. That is how a mixed page happens.
+- **You talk to the person in Serbian**: write every text twice, a complete `sr` and a
+  complete `en`, as `{"sr": "...", "en": "..."}`, in every tool, even though the tools'
+  descriptions mention only `en`. The Serbian page is then all Serbian, the English
+  one all English. **You talk in English**: write only `en`.
+- List tools (`set_templates`, `set_identity`, `set_rules`, `set_showcase`) replace the
+  whole part: send both languages every time, or one of them is lost.
+- Colour roles, prices and links have one text for both pages. Use only the roles the page
+  translates (`background`, `text`, `accent`, `surface`, `text_muted`, `line`) and leave
+  the role out for other colours; name them in `look` and in the note of the templates.
+- `words_use` and `never` are cut at every comma: short phrases, one per line, no notes.
+- What stays as it is: names, slogans, real quotes, words of a language the brand
+  teaches, and the sample text of a post, which is in the language of the brand's posts.
+- Translate so it reads as if it was written in that language, not word for word.
+
 ## What you are making
 
 Not a PDF that is opened once. The result is the brand's page in Istok Studio
@@ -325,7 +347,7 @@ customer story") and ask for that one thing.
 
 | What | Tool |
 |---|---|
-| idea, look, voice, words, languages | `update_brand` (in English; quotes, slogans and names stay as they are) |
+| idea, look, voice, words, languages | `update_brand` (language: see "One brand book, one language") |
 | colours and fonts; captions | `set_fonts_colors`, `set_subtitle_style` |
 | customers' words, real stories, filming space, look of videos and graphics | `update_brand` (`customer_voice`, `stories`, `space`, `visual_style`) |
 | logo with its use and mistakes, sizes, icons, filming rules | `set_identity` |
@@ -337,6 +359,9 @@ customer story") and ask for that one thing.
 
 A variable font file has `[wght]` in its name. Write colours one per line,
 `#HEX role`, with `background`, `text` and `accent` first.
+
+Before you say it is done, read the page the person will open: one sentence in the other
+language, or a small EN / SR mark next to a text, means that text is missing. Write it.
 
 At the end call `get_brand_context` and read it as a stranger would. Then give
 the person the link to the page and ask which proposals they approve. What they
