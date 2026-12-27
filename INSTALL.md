@@ -2,6 +2,13 @@
 
 For Claude. The member pasted one sentence that points here. Do all of it for them, in this order.
 
+**First, are you in the right place?** This works only in the **Code** part of the Claude app, in a session that runs
+commands on the member's own computer. In a normal chat or in Cowork, or when your commands run in a cloud machine
+(for example `uname` says Linux although they use a Mac), stop here and install nothing. Say only this, in their
+language: "This is the normal chat, the installation works in Code. Click **Code** at the top left of the Claude app,
+choose the Documents folder and paste the same message there. Under the message box you should see the folder's name
+and Local." Don't read their brand or call other tools: the installation doesn't need them.
+
 How to talk while you do it:
 
 - Talk to the member in their language, in plain words. Don't explain the tools (FFmpeg, Homebrew, Node)
