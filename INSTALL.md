@@ -1,0 +1,66 @@
+# Install everything for Istok Studio
+
+For Claude. The member pasted one sentence that points here. Do all of it for them, in this order.
+
+How to talk while you do it:
+
+- Talk to the member in their language, in plain words. Don't explain the tools (FFmpeg, Homebrew, Node)
+  unless they ask. Say "I'm installing what's needed for video", not a list of packages.
+- Before you start, say in two sentences what will happen: you install the skills and the free programs they
+  use, it takes a while, and the Mac may ask for their password once or twice. Ask for **one** yes for all of it.
+- Never ask for the Mac password or a key in the chat, and never type one for them.
+- Skip what is already there. If a step fails, fix it or say in one sentence what is left; don't stop the rest.
+
+## Mac
+
+1. **Apple's basic tools.** `xcode-select -p`. If it fails, run `xcode-select --install`. A window opens: tell the
+   member to click Install and to write when it is done. Everything below needs it.
+
+2. **The skills**, for all folders:
+
+   ```bash
+   C="$(command -v claude || find "$HOME/Library/Application Support/Claude/claude-code" -maxdepth 6 -type f -name claude -perm +111 2>/dev/null | sort -V | tail -1)"
+   "$C" plugin marketplace add Istok-Media-Tool/istok-studio-skills
+   "$C" plugin marketplace update istok-studio-skills
+   for p in video-edit web-design brand; do "$C" plugin install "$p@istok-studio-skills" --scope user; done
+   "$C" plugin list
+   ```
+
+   If no `claude` is found, the member does it by hand: `+` next to the message box, Add plugins, add the
+   marketplace `Istok-Media-Tool/istok-studio-skills`, install all the plugins in it and choose User.
+
+3. **Homebrew**, only if neither `/opt/homebrew/bin/brew` nor `/usr/local/bin/brew` exists. Use its normal Mac
+   installer, so nobody has to open Terminal:
+
+   ```bash
+   D="$(mktemp -d)" && curl -fL -o "$D/Homebrew.pkg" https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg \
+     && pkgutil --check-signature "$D/Homebrew.pkg" && open "$D/Homebrew.pkg"
+   ```
+
+   Open it only if the signature check says it is signed and notarized. Tell the member: click Continue until the
+   end, the Mac asks for its password, and write when it is done.
+
+4. **The programs for video**, all free:
+
+   ```bash
+   B="$(ls /opt/homebrew/bin/brew /usr/local/bin/brew 2>/dev/null | head -1)"; eval "$("$B" shellenv)"
+   brew install ffmpeg ffmpeg-full rubberband node
+   brew install --cask font-inter
+   /usr/bin/python3 -m pip install --user numpy scipy opencv-python fonttools
+   ```
+
+   Run it in the background and say now and then that it is still going. If `brew` is not found in a new shell,
+   add `eval "$(<path to brew> shellenv)"` to `~/.zprofile`.
+
+5. **Check.** Run `setup_check.py` from the installed `video-edit` plugin (`skills/basic/scripts/`) and fix what is
+   MISSING. A missing transcription key is expected: that is the member's next step, not a failure.
+
+## Windows
+
+Video editing runs only on a Mac for now. Install the skills: step 2 with the `claude` program on this computer, or
+by hand as described there. Say plainly that scripts, websites and brand work, and video editing does not yet.
+
+## At the end
+
+Tell the member in three short lines: what works now, what is left (if anything), and to **quit and reopen Claude**,
+because only then does it see the skills. Then they go back to the setup page for the next step.

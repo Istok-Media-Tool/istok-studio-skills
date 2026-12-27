@@ -12,16 +12,22 @@ house style**.
 
 ## Install
 
-In Claude Code:
+The easy way: paste this to Claude Code. It installs the skills and every program they use, after one yes from you:
+
+```
+Install everything for Istok Studio, following https://github.com/Istok-Media-Tool/istok-studio-skills/blob/main/INSTALL.md
+```
+
+By hand:
 
 ```
 /plugin marketplace add Istok-Media-Tool/istok-studio-skills
 /plugin install video-edit@istok-studio-skills
+/plugin install web-design@istok-studio-skills
+/plugin install brand@istok-studio-skills
 ```
 
-Then ask Claude: **"Check my setup for the video-edit skills."** It runs
-`setup_check.py` and tells you what is missing and how to install it. It
-installs nothing without your OK.
+Then ask Claude: **"Check my setup for the video-edit skills."**
 
 ### Turn on auto-update (once)
 
