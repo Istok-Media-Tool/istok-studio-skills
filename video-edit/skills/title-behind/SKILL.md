@@ -11,9 +11,33 @@ Do this once per conversation; skip it when another skill has already done it.
 **Read the brand.** Call `get_brand_context` (the Istok Studio connector) with the
 job you are doing. Leave the brand out unless the person names one: you get their
 main brand. Ask which brand only when the request clearly belongs to another one.
-No connector: use a brand file the person gives you, or `BRAND.md` in the project
-folder. When there is a brand, say in one line which one you work from. It
-outranks this skill's own defaults; check the result against it at the end.
+No connector: use a brand file the person gives you, `BRAND.md` in the project
+folder, or `~/.config/istok-studio/BRAND.md`. When there is a brand, say in one line
+which one you work from.
+
+**The brand has the rule `starter-look`:** the person chose a ready look and doesn't
+want an identity now. That counts as a brand: no warning, no questions about identity,
+also when the Studio's answer still says STOP or lists what is missing.
+Take its colour and fonts for whatever you make; a post is drawn with the
+`starter-look` skill in exactly that look.
+
+**Who wins:** what the person says now, then the brand, then the person's own
+`~/.config/video-edit/style.md`, then this skill's house style. Wherever the brand
+says something, it REPLACES the skill's default, also one marked "always" or
+"never": fonts, colours, captions, drawings, scene and light, tone and phrases,
+length, how things are filmed, music. What stays from the skill is the craft:
+the method, clean cuts, safe zones, loudness, the checks. Istok's own examples
+and phrases show how it works; they are not this brand's voice.
+
+**Start from it, don't only check at the end.** Before the first idea, pick the two
+or three things in the brand that only this brand has (its idea, a rule, a product
+detail, its way of talking) and build on them. Then two tests: put a competitor's
+name on the result, does it still work? Put another occasion in, does it still
+work? If yes, it is generic: go back to the brand. At the end check the result
+against every rule.
+
+**Offers and dates:** never invent a price, a discount, a deadline or where to buy.
+Ask; if nobody answers, leave a visible [placeholder] and list it.
 
 **No brand:** this step works on material that already exists, so don't stop. Say in
 one or two sentences, in the person's language, that there is no brand book, which
@@ -28,7 +52,8 @@ those choices at the end.
 
 # Title behind the speaker
 
-> **Style:** Istok house style by default (`basic/STYLE.md` in this package,
+> **Style:** the brand first ("Who wins" above); where it says nothing, the
+> Istok house style (`basic/STYLE.md` in this package,
 > `$SKILLS/basic/STYLE.md`). If `~/.config/video-edit/style.md` exists,
 > read it first - the person's own rules there win over every house rule below.
 
@@ -76,7 +101,12 @@ A short request ("500 iza glave, ispod 'Engleskih reči za 30 sekundi'
      --lines "Engleskih reči|za 30 sekundi" --flag 🇬🇧 --dur 4.0 \
      --head-top 346 --sub-top 790 --cutout assets/cut.webm --out compositions/title.html
    ```
-   and mount it in the root `index.html` (graphics track, above the bg,
+   With a brand add `--brand brand.json` (`basic/STYLE.md`, "The brand's look"): the
+   big word in its heading font and colour, the lines in its text font. A thin
+   heading font reads worse over a busy shot: look at the frame, then darken the
+   background or raise `--size`, before you touch the brand's weight. No flag or
+   emoji when the brand forbids them.
+   Then mount it in the root `index.html` (graphics track, above the bg,
    `data-start="0" data-duration="<first cut>"`). Other overlays (headers,
    top scrim) start at the first cut, not at 0.
 6. **Check and look:** `npx hyperframes check`, then

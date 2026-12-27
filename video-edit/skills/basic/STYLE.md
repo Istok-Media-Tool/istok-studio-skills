@@ -1,11 +1,34 @@
 # Istok house style - the default profile
 
 Every skill in this package (basic, plan-editor, zoom, subtitle, title-behind,
-music, chapter-cards, scrapbook) edits in the **Istok house style** unless the
-person using it wants something else. This page is the summary; the numbers
+music, chapter-cards, scrapbook) edits in the **Istok house style** where the
+person and their brand say nothing else. This page is the summary; the numbers
 and the reasons live in each skill.
 
-## Personal profile - it wins
+## The brand's look - before everything on this page
+
+When there is a brand (`get_brand_context`, the step at the top of every skill),
+its fonts, colours, captions, drawings, tone and filming rules replace the ones
+below. The scripts that draw letters take them from one small file. Write it once
+per project from the brand, leave out what the brand does not say (that stays on
+the house look), and pass `--brand brand.json` to `make_phrase_captions.py`
+(subtitle), `make_title.py` (title-behind) and `make_cards.py` (chapter-cards):
+
+```json
+{"name": "Dodola",
+ "font_heading": "Newsreader", "heading_weight": 300, "font_heading_file": "fonts/Newsreader.ttf",
+ "font_body": "Onest", "body_weight": 600, "font_body_file": "fonts/Onest.ttf",
+ "bg": "#FF9CC8", "text": "#B8002E", "accent": "#B8002E",
+ "captions": {"text": "#F7F4EC", "box": "#1B1036", "box_opacity": 1},
+ "title": {"big": "#FF9CC8", "lines": "#F7F4EC"}}
+```
+
+Font files: the brand's own (links in `files`), else from Google Fonts. The
+captions script puts the exact weight into the .ass itself, so nothing has to be
+installed (needs `python3 -m pip install --user fonttools`). Colours are the
+brand's own pairs, never a mix of your own. Look at one frame of each before the render.
+
+## Personal profile - it wins over the house style
 
 Before editing, read `~/.config/video-edit/style.md` if it exists. Its rules
 override this page and every "Istok house style" rule in the skills.

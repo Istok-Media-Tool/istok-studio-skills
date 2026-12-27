@@ -1,7 +1,7 @@
 {
   "name": "brand",
-  "version": "1.3.0",
-  "description": "Build a brand step by step with Claude Code: first its name (a method, not a list of random ideas), then its identity, written into the brand in Istok Studio",
+  "version": "1.4.0",
+  "description": "Build a brand step by step with Claude Code: first its name (a method, not a list of random ideas), then its identity, written into the brand in Istok Studio. For people who want no identity: a post in three ready looks, and the chosen one remembered",
   "author": {
     "name": "vkasapic"
   },

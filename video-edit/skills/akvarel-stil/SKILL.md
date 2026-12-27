@@ -11,9 +11,33 @@ Do this once per conversation; skip it when another skill has already done it.
 **Read the brand.** Call `get_brand_context` (the Istok Studio connector) with the
 job you are doing. Leave the brand out unless the person names one: you get their
 main brand. Ask which brand only when the request clearly belongs to another one.
-No connector: use a brand file the person gives you, or `BRAND.md` in the project
-folder. When there is a brand, say in one line which one you work from. It
-outranks this skill's own defaults; check the result against it at the end.
+No connector: use a brand file the person gives you, `BRAND.md` in the project
+folder, or `~/.config/istok-studio/BRAND.md`. When there is a brand, say in one line
+which one you work from.
+
+**The brand has the rule `starter-look`:** the person chose a ready look and doesn't
+want an identity now. That counts as a brand: no warning, no questions about identity,
+also when the Studio's answer still says STOP or lists what is missing.
+Take its colour and fonts for whatever you make; a post is drawn with the
+`starter-look` skill in exactly that look.
+
+**Who wins:** what the person says now, then the brand, then the person's own
+`~/.config/video-edit/style.md`, then this skill's house style. Wherever the brand
+says something, it REPLACES the skill's default, also one marked "always" or
+"never": fonts, colours, captions, drawings, scene and light, tone and phrases,
+length, how things are filmed, music. What stays from the skill is the craft:
+the method, clean cuts, safe zones, loudness, the checks. Istok's own examples
+and phrases show how it works; they are not this brand's voice.
+
+**Start from it, don't only check at the end.** Before the first idea, pick the two
+or three things in the brand that only this brand has (its idea, a rule, a product
+detail, its way of talking) and build on them. Then two tests: put a competitor's
+name on the result, does it still work? Put another occasion in, does it still
+work? If yes, it is generic: go back to the brand. At the end check the result
+against every rule.
+
+**Offers and dates:** never invent a price, a discount, a deadline or where to buy.
+Ask; if nobody answers, leave a visible [placeholder] and list it.
 
 **No brand, or it doesn't say who speaks, to whom, in what tone, what they stand
 for and how it looks: stop and say so before you make anything**, also when the
@@ -34,11 +58,28 @@ Then offer three ways on, and wait for the answer:
    don't; one sentence the way they really say it; what do they have that can be
    shown (objects, a place, people, proof). If this skill has an interview of its
    own, that interview is this step. Offer to save the answers to the brand.
-3. **Go on without it.**
+3. **Go on without it**, in a ready look (below).
 
 If only one thing is missing, ask for that one thing instead of the whole warning.
-If they choose 3, or nobody is there to answer, make it without a second lecture,
-and end with **What I guessed**: the decisions you made for them, one line each, so
+**They don't want a brand** (they choose 3, or already said "just make it", "I don't
+need an identity"): respect it, no lecture and no second warning. Ask at most two
+things, in one message, and only if you don't know them: what do they sell or do,
+and what is this one about. Then:
+- **A post or another still picture:** use the `starter-look` skill (plugin `brand`):
+  their own post in three ready looks, three more until one is right, then "should I
+  remember this one?". Don't invent looks yourself.
+- **Video:** this skill's own house style, one version, no choosing. No house style:
+  Inter, headline ExtraBold with tight letter spacing, the rest SemiBold.
+- **A site, or `starter-look` isn't installed:** Inter as above; one strong colour that
+  is already in THEIR photo, plus black and white (no photo: one deep, full colour that
+  fits the subject, white letters); their real photo, large and untouched. No stock,
+  no icons, no gradients, no glow.
+- **Always:** one thought per piece, said the way a person says it, taken from something
+  real. No "elevate", no empty praise. Lines broken by meaning, by hand.
+When they like what they got, ask once whether to remember its colour and fonts for the
+next time (`starter-look` says how it is saved).
+
+If nobody is there to answer, take the same way. In both cases end with **What I guessed**: the decisions you made for them, one line each, so
 they can correct them. Never fill the gaps with invented facts, numbers or clients.
 <!-- brand-gate:end -->
 
@@ -46,6 +87,10 @@ they can correct them. Never fill the gaps with invented facts, numbers or clien
 
 
 # Graphics aesthetic: watercolour puppets in the real room
+
+> This is ISTOK'S look, for his videos and for people without a drawing style. A brand
+> with its own (cut paper, rubber hose, line icons...) keeps its own hand, palette and
+> characters: take from here only how a drawing lives in the room.
 
 Consistency matters more than anything else ("moraš da pratiš uvek isti stil koji imamo... bitna je
 konzistentnost", 2026-12-03). Before painting anything, look at your own contact sheet of approved graphics, `ref/odobrene_grafike.jpg` (make it from your videos; not shipped in the package) (all 17

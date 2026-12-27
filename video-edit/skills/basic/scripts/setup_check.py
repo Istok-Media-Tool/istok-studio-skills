@@ -90,6 +90,8 @@ def main():
     for mod, pip, need, use in [("numpy", "numpy", "required", "music, plan-editor, subtitle"),
                                 ("scipy", "scipy", "required", "plan-editor"),
                                 ("cv2", "opencv-python", "required", "plan-editor, subtitle"),
+                                ("fontTools", "fonttools", "optional",
+                                 "subtitle: the brand's own caption font"),
                                 ("whisper", "openai-whisper", "optional",
                                  "local fallback when ElevenLabs and Groq both fail")]:
         add(f"Python: {pip}", importlib.util.find_spec(mod), need,

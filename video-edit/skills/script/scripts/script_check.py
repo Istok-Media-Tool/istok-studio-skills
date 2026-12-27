@@ -52,6 +52,7 @@ ap.add_argument("--wps", type=float, default=2.9, help="spoken words per second 
 ap.add_argument("--max-gap", type=float, default=15.0)
 ap.add_argument("--max-static", type=float, default=12.0)
 ap.add_argument("--edit-gap", type=float, default=3.0, help="assumed punch-in every N s where the scenario names nothing")
+ap.add_argument("--offer", action="store_true", help="a short reel for a sale / an occasion: no document proof needed, reminds of the offer's facts")
 ap.add_argument("--no-edit", action="store_true", help="no assumed edit punch-ins")
 a = ap.parse_args()
 
@@ -67,6 +68,10 @@ for m in re.finditer(r"\[([^\]]*)\]", text + "[]"):
     tag = m.group(1).strip()
     t = n_words / a.wps
     k = None
+    if re.match(r"^[^\W\d_a-z][^\Wa-z]{0,19}:?$", tag):      # who speaks: [SHE], [HE], [ANA]
+        spoken.append(f"\n{tag.rstrip(':')}:"); pos = m.end(); continue
+    if re.match(r"(?i)^TO FILL\b", tag):                    # a missing fact that will be spoken
+        spoken.append(f"[{tag}]"); n_words += round(2 * a.wps); pos = m.end(); continue
     if re.match(r"(?i)^W\s*:", tag): k = "W"
     elif re.match(r"(?i)^T\s*:", tag): k = "T"
     elif re.match(r"(?i)^V\s*:", tag): k = "V"
@@ -82,9 +87,9 @@ for m in re.finditer(r"\[([^\]]*)\]", text + "[]"):
     pos = m.end()
 
 total = n_words / a.wps
-flat = re.sub(r"\s+", " ", " ".join(spoken)).strip()
+flat = re.sub(r"[ \t]+", " ", re.sub(r"\n(?!\w+:)", " ", " ".join(spoken))).strip()
 out = src.with_suffix(".spoken.txt")
-out.write_text("\n".join(s for s in re.split(r"(?<=[.!?])\s+", flat) if s) + "\n", encoding="utf-8")
+out.write_text("\n".join(s for s in re.split(r"(?<=[.!?])\s+|\s*\n\s*", flat) if s) + "\n", encoding="utf-8")
 
 cnt = {k: sum(e[1] == k for e in events) for k in "WTVPSGCNAR"}
 print(f"{n_words} words, about {total:.0f} s at {a.wps} words/s")
@@ -106,7 +111,9 @@ if not any(k in "WTVP" for _, k, _ in hook):
     print("NO HOOK in the first 3 s"); bad = True
 if not cnt["T"]:
     print("NO TWIST - lead the audience into a belief, then turn it ([T: belief -> truth])"); bad = True
-if not cnt["P"]:
+if a.offer:
+    print("OFFER - check by eye: what they get, how much, until when, where, publishing day; anything missing stays [TO FILL]")
+elif not cnt["P"]:
     print("NO PROOF - back the big claim with something the viewer can see ([PROOF: printed document / photo / video on a phone into the camera])"); bad = True
 if cnt["S"] > cnt["V"] + cnt["P"]:
     print(f"DIGITAL HEAVY - {cnt['S']} pictures added in the edit vs {cnt['V'] + cnt['P']} real things; print them or show them on a phone into the camera"); bad = True
@@ -115,7 +122,8 @@ for x, y in gaps("WTVPR", a.max_gap):
 for x, y in gaps("VPSGCA", a.max_static):
     print(f"STATIC {x:.1f}-{y:.1f}s ({y-x:.0f}s) with nothing new to look at"); bad = True
 if not bad:
-    print(f"OK - hook with an object, a twist, a proof, a microhook every <= {a.max_gap:.0f} s, something new to see every <= {a.max_static:.0f} s")
+    proof = "" if a.offer else "a proof, "
+    print(f"OK - hook with an object, a twist, {proof}a microhook every <= {a.max_gap:.0f} s, something new to see every <= {a.max_static:.0f} s")
 
 # ---------------- LIFTS and the attention curve ----------------
 def lift_of(k, d):

@@ -25,12 +25,14 @@ ap = argparse.ArgumentParser()
 ap.add_argument("parts")
 ap.add_argument("--neon", default="compositions/lt-neon-border.html",
                 help="the lt-neon-border card; falls back to scripts/lt-neon-border_card.html")
+ap.add_argument("--brand", default="", help="brand.json: the card takes the brand's fonts and colours, no neon (basic/STYLE.md)")
 a = ap.parse_args()
+BR = json.load(open(a.brand, encoding="utf-8")) if a.brand else {}
 C = json.load(open(a.parts))
 PARTS, LAB = C["parts"], C["ruler"]
 S = {"x": 40, "y": 136, "w": 440, "h": 320, "scale": 0.9, **C.get("slot", {})}
 X, Y, W, H, SC = S["x"], S["y"], S["w"], S["h"], S["scale"]
-STYLE = C.get("style", "80")   # the user's house look for chapter cards; others only when asked
+STYLE = "brand" if BR else C.get("style", "80")   # the user's house look for chapter cards; others only when asked
 T = {  # font, label size, card, label colour/effect, text colour, accent, extra card markup, extra css
  "60": dict(f="'Josefin Sans'", ys=124, card="background:#f1e8d3;border:5px solid #111", yr="color:#111", tx="#111", ac="#e2611f",
             deco='<div class="dc"></div>', css="#dc0{}.dc{position:absolute;right:-140px;top:-140px;width:250px;height:250px;border-radius:50%;background:repeating-radial-gradient(circle,#e2611f 0 16px,#f1e8d3 16px 30px,#111 30px 36px,#f1e8d3 36px 50px)}"),
@@ -48,6 +50,16 @@ T = {  # font, label size, card, label colour/effect, text colour, accent, extra
             deco='', css=""),
 }
 BROW = {"60": "#111", "70": "#f2b134", "80": "#6ff3ff", "90": "#fff", "00": "#3a2a33", "10": "url(#om)", "20": "#4a3326"}
+FACES, BODY = "", "'Inter'"
+if BR:   # flat card in the brand's colours; same slot, rows and timing as the house card
+    c = {"bg": BR.get("bg", "#ffffff"), "text": BR.get("text", "#111111"), "accent": BR.get("accent") or BR.get("text", "#111111"), **(BR.get("card") or {})}
+    head, body = BR.get("font_heading") or "Inter", BR.get("font_body") or "Inter"
+    BODY = f"'{body}'"
+    T["brand"] = dict(f=f"'{head}'", ys=104, card=f"background:{c['bg']}", yr=f"color:{c['text']};font-weight:{BR.get('heading_weight') or 700}", tx=c["text"], ac=c["accent"], deco="", css="")
+    BROW["brand"] = c["accent"]
+    FACES = "".join(f"@font-face {{ font-family:'{n}'; src:url('{f}'); font-weight:100 900; }}" for n, f in
+                    {(head, BR.get("font_heading_file")), (body, BR.get("font_body_file"))} if f)
+GLOW = "" if BR else "filter:drop-shadow(0 0 8px #22e6ff);"
 FONTS = "https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@700&family=Shrikhand&family=Audiowide&family=VT323&family=Fredoka:wght@700&family=Pacifico&family=Playfair+Display:ital,wght@1,500&family=Inter:wght@500;700&display=swap"
 STEP = 380 / len(LAB)
 def scope(css, e):
@@ -56,9 +68,9 @@ def svg(art):
     if art is None:
         return ""
     if art == "hairs":
-        return f'<svg class="br" viewBox="0 0 300 90" style="filter:drop-shadow(0 0 8px #22e6ff);stroke:{BROW[STYLE]};stroke-width:2.6;stroke-linecap:round;fill:none">{hairs()}</svg>'
+        return f'<svg class="br" viewBox="0 0 300 90" style="{GLOW}stroke:{BROW[STYLE]};stroke-width:2.6;stroke-linecap:round;fill:none">{hairs()}</svg>'
     d = art["d"] if isinstance(art, dict) else P[art]
-    return f'<svg class="br" viewBox="0 0 300 90" style="filter:drop-shadow(0 0 8px #22e6ff);"><path pathLength="1" fill="{BROW[STYLE]}" stroke="{BROW[STYLE]}" d="{d}"/></svg>'
+    return f'<svg class="br" viewBox="0 0 300 90" style="{GLOW}"><path pathLength="1" fill="{BROW[STYLE]}" stroke="{BROW[STYLE]}" d="{d}"/></svg>'
 neon_src = Path(a.neon)
 if not neon_src.exists():
     neon_src = Path(__file__).resolve().parent / "lt-neon-border_card.html"
@@ -73,9 +85,9 @@ for i, p in enumerate(PARTS):
 #b{{left:0;top:0;width:{W}px;height:{H}px;border-radius:26px;overflow:hidden;{t['card']};font-family:{t['f']};color:{t['tx']}}}
 .yr{{position:absolute;left:0;right:0;top:26px;text-align:center;font-weight:700;font-size:{t['ys']}px;line-height:1.1;{t['yr']}}}
 .sh{{position:absolute;left:0;right:0;top:26px;text-align:center;font-weight:700;font-size:{t['ys']}px;line-height:1.1;color:transparent;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) no-repeat;background-size:300% 100%;-webkit-background-clip:text;background-clip:text}}
-.ds{{position:absolute;left:0;right:0;top:160px;text-align:center;font-family:'Inter';font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;color:{t['tx']}}}
+.ds{{position:absolute;left:0;right:0;top:160px;text-align:center;font-family:{BODY};font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;color:{t['tx']}}}
 .br{{position:absolute;left:120px;top:196px;width:200px;overflow:visible}}
-.ru{{position:absolute;left:0;right:0;top:268px;height:40px;font-family:'Inter';font-weight:700;font-size:26px;color:{t['tx']}}}
+.ru{{position:absolute;left:0;right:0;top:268px;height:40px;font-family:{BODY};font-weight:700;font-size:26px;color:{t['tx']}}}
 .ru span{{position:absolute;top:8px;width:{STEP:.1f}px;text-align:center;opacity:.38}}
 .ru .ln{{position:absolute;left:30px;right:30px;top:2px;height:2px;background:{t['tx']};opacity:.25}}
 .mk{{position:absolute;top:-3px;left:{30 + STEP * max(mk - 1, 0) + STEP / 2 - 6:.1f}px;width:12px;height:12px;border-radius:50%;background:{t['ac']}}}
@@ -101,6 +113,7 @@ for i, p in enumerate(PARTS):
     open(f"compositions/era{e}.html", "w").write(f"""<template>
   <link rel="stylesheet" href="{FONTS}" />
   <style>
+    {FACES}
     #era{e} {{ position:absolute; inset:0; }}
     #era{e} .clip {{ position:absolute; }}
     {scope(css, e)}
@@ -115,9 +128,10 @@ for i, p in enumerate(PARTS):
   </script>
 </template>
 """)
-    nb = NEON.replace('"lt-neon-border"', f'"neon{e}"').replace("var DUR = 8.16;", f"var DUR = {d};").replace('data-duration="8.16"', f'data-duration="{d}"')
-    open(f"compositions/neon{e}.html", "w").write(nb)
-    hosts.append(f'<div id="hn{e}" data-composition-id="neon{e}" data-composition-src="compositions/neon{e}.html" data-track-kind="graphics" data-start="{p["start"]:.2f}" data-duration="{d}" data-track-index="{3 + i % 2}" data-width="1080" data-height="1920"></div>')
+    if not BR:   # the neon light is the house look, not the brand's
+        nb = NEON.replace('"lt-neon-border"', f'"neon{e}"').replace("var DUR = 8.16;", f"var DUR = {d};").replace('data-duration="8.16"', f'data-duration="{d}"')
+        open(f"compositions/neon{e}.html", "w").write(nb)
+        hosts.append(f'<div id="hn{e}" data-composition-id="neon{e}" data-composition-src="compositions/neon{e}.html" data-track-kind="graphics" data-start="{p["start"]:.2f}" data-duration="{d}" data-track-index="{3 + i % 2}" data-width="1080" data-height="1920"></div>')
     hosts.append(f'<div id="h{e}" data-composition-id="era{e}" data-composition-src="compositions/era{e}.html" data-track-kind="graphics" data-start="{p["start"]:.2f}" data-duration="{d}" data-track-index="{1 + i % 2}" data-width="1080" data-height="1920"></div>')
     print(f'era{e}: {p["start"]:.2f}-{p["end"]:.2f}  {p["label"]} / {p["line"]}')
 idx = open("index.html").read()

@@ -47,6 +47,13 @@ Site language: <e.g. Serbian (Latin)>
 - Form sends to:
 - Domain: bought? which?   Hosting: Vercel (whose account?)
 
+## G. The offer (only for a sale, a launch or an occasion)
+- What people get / price or discount:
+- From - to:            Terms:
+- Can it be bought today? Where does the button go?
+- Does the date match the occasion?
+- The idea in one sentence (what only this brand could say):
+
 ## Sections (from the material above)
 | # | Section | Content | Image |
 |---|---------|---------|-------|

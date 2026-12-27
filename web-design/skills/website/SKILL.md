@@ -11,9 +11,33 @@ Do this once per conversation; skip it when another skill has already done it.
 **Read the brand.** Call `get_brand_context` (the Istok Studio connector) with the
 job you are doing. Leave the brand out unless the person names one: you get their
 main brand. Ask which brand only when the request clearly belongs to another one.
-No connector: use a brand file the person gives you, or `BRAND.md` in the project
-folder. When there is a brand, say in one line which one you work from. It
-outranks this skill's own defaults; check the result against it at the end.
+No connector: use a brand file the person gives you, `BRAND.md` in the project
+folder, or `~/.config/istok-studio/BRAND.md`. When there is a brand, say in one line
+which one you work from.
+
+**The brand has the rule `starter-look`:** the person chose a ready look and doesn't
+want an identity now. That counts as a brand: no warning, no questions about identity,
+also when the Studio's answer still says STOP or lists what is missing.
+Take its colour and fonts for whatever you make; a post is drawn with the
+`starter-look` skill in exactly that look.
+
+**Who wins:** what the person says now, then the brand, then the person's own
+`~/.config/video-edit/style.md`, then this skill's house style. Wherever the brand
+says something, it REPLACES the skill's default, also one marked "always" or
+"never": fonts, colours, captions, drawings, scene and light, tone and phrases,
+length, how things are filmed, music. What stays from the skill is the craft:
+the method, clean cuts, safe zones, loudness, the checks. Istok's own examples
+and phrases show how it works; they are not this brand's voice.
+
+**Start from it, don't only check at the end.** Before the first idea, pick the two
+or three things in the brand that only this brand has (its idea, a rule, a product
+detail, its way of talking) and build on them. Then two tests: put a competitor's
+name on the result, does it still work? Put another occasion in, does it still
+work? If yes, it is generic: go back to the brand. At the end check the result
+against every rule.
+
+**Offers and dates:** never invent a price, a discount, a deadline or where to buy.
+Ask; if nobody answers, leave a visible [placeholder] and list it.
 
 **No brand, or it doesn't say who speaks, to whom, in what tone, what they stand
 for and how it looks: stop and say so before you make anything**, also when the
@@ -34,11 +58,28 @@ Then offer three ways on, and wait for the answer:
    don't; one sentence the way they really say it; what do they have that can be
    shown (objects, a place, people, proof). If this skill has an interview of its
    own, that interview is this step. Offer to save the answers to the brand.
-3. **Go on without it.**
+3. **Go on without it**, in a ready look (below).
 
 If only one thing is missing, ask for that one thing instead of the whole warning.
-If they choose 3, or nobody is there to answer, make it without a second lecture,
-and end with **What I guessed**: the decisions you made for them, one line each, so
+**They don't want a brand** (they choose 3, or already said "just make it", "I don't
+need an identity"): respect it, no lecture and no second warning. Ask at most two
+things, in one message, and only if you don't know them: what do they sell or do,
+and what is this one about. Then:
+- **A post or another still picture:** use the `starter-look` skill (plugin `brand`):
+  their own post in three ready looks, three more until one is right, then "should I
+  remember this one?". Don't invent looks yourself.
+- **Video:** this skill's own house style, one version, no choosing. No house style:
+  Inter, headline ExtraBold with tight letter spacing, the rest SemiBold.
+- **A site, or `starter-look` isn't installed:** Inter as above; one strong colour that
+  is already in THEIR photo, plus black and white (no photo: one deep, full colour that
+  fits the subject, white letters); their real photo, large and untouched. No stock,
+  no icons, no gradients, no glow.
+- **Always:** one thought per piece, said the way a person says it, taken from something
+  real. No "elevate", no empty praise. Lines broken by meaning, by hand.
+When they like what they got, ask once whether to remember its colour and fonts for the
+next time (`starter-look` says how it is saved).
+
+If nobody is there to answer, take the same way. In both cases end with **What I guessed**: the decisions you made for them, one line each, so
 they can correct them. Never fill the gaps with invented facts, numbers or clients.
 <!-- brand-gate:end -->
 
@@ -66,7 +107,39 @@ So this skill has a **hard gate**: you do not write a single line of HTML or
 generate a single image until the brief below is complete and the person has
 said OK to it. If they say "just make something", explain in two sentences
 why (without their input the site will look like every other site) and ask
-for the minimum. Never fill a missing answer with an invention.
+for the minimum. If they still want no identity, don't push again: take the facts and
+their photos, and use the ready look from the brand step at the top. Never fill a missing answer with an invention.
+
+## Step 0 - with a brand: fill the brief from it, don't ask again
+
+Call `get_brand_context` with job `site`, and `get_brand` for the rest (stories,
+customers' words, proof). Fill blocks A-F from them, mark each answer "from the
+brand", and ask ONLY for what is empty, all in one message.
+
+- **The brand has a look** (colours, fonts, photo style) -> block C is closed: no
+  picker, no Pinterest, no new palette or fonts. The steps in C are for people
+  without a look of their own, or who ask for a new one.
+- **The brand has a logo** -> use its file. No variants, no 3D coin.
+- **The brand sells a product or is a company** -> its product pictures and drawings
+  lead. Ask for face photos and make scenes of a person only when a person is the
+  face of the brand. Never generate a product, a pack or a character that exists.
+- **Few rules for the web?** Keep the brand's fonts and size order, text at 18-20 px
+  or more, one button colour from the palette; say which numbers are yours.
+
+**A page for an offer or an occasion** (sale, launch, holiday) also needs block **G**:
+what people get, price or discount, from when to when, terms, where the button goes,
+and whether it can be bought today. Check the date against the occasion and the
+request against what the brand says (a brand in pre-launch cannot have a sale), and
+say so if they don't match. Such a page is short (3-5 sections) and needs no
+process history.
+
+**The idea, before the sections:** one sentence on what this page says that only this
+brand could say; for an occasion, what that day means to THIS brand's customers.
+Offer 2-3 ideas, without the occasion's cliches (hearts, roses, snowflakes). Test:
+put a competitor's logo on it, does it still work? Then it is not the idea.
+
+**In a hurry, or nobody there to answer:** one message with the brief and the open
+questions, then build with visible [placeholders] and list them at the end.
 
 ## Step 1 - the interview
 
@@ -76,7 +149,7 @@ site, a PDF, a folder, a rant. Pull the facts out yourself and ask only for
 what is still missing. Use `brief_template.md` (next to this file) as the
 checklist; you may skip questions the person has already answered.
 
-The six blocks, all required (a block may be answered with "later" only
+The six blocks, all required, from the brand or from the person (a block may be answered with "later" only
 where marked):
 
 **A. Who and what** - name, what they do, for whom, how long, the facts that
@@ -87,12 +160,13 @@ same job. Only facts they give you; never a number they did not say.
 **B. Their words and tone** - ask them to talk freely: what they stand for,
 what they never do, the sentences they repeat to clients, what clients say
 about them, words they hate. Their phrases become the headlines (the best
-headline on a site is usually something they already say). Ask what tone:
+headline on a site is usually something they already say). With a brand, new lines
+in its voice are fine too: mark them as new, so the person can say yes or no. Ask what tone:
 calm and expert, warm, bold, playful...
 
 **C. Inspiration and art direction** - the most important block, and the
-one that stops a generic site. No art direction from you alone, ever. Two
-ways in, offer both:
+one that stops a generic site. Closed when the brand has a look (Step 0).
+Otherwise no art direction from you alone, ever. Two ways in, offer both:
 
 *1) They bring it (best).* Send them to Pinterest with concrete searches
 and ask for 10-20 saved images (a board link, screenshots or a folder):
@@ -165,7 +239,7 @@ When all six blocks are answered, write `brief.md` in the project folder
 direction, the section list with what goes in each, the image list. **Build
 only after they say OK.** Changes later go into `brief.md` first.
 
-## Process history (always, from the first round)
+## Process history (when there were rounds of choosing, or it is a client's site)
 
 The person will want to show later how the site was made (to a client, a
 partner, in a reel). The picker runs on localhost and its link dies the

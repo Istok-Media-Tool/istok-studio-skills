@@ -153,6 +153,60 @@ def phrases(words, start):
     return cards
 
 
+def brand_look(path):
+    """The brand's caption look from brand.json (basic/STYLE.md, "The brand's look").
+    What the brand does not say stays on the house default."""
+    b = json.load(open(path, encoding="utf-8")) if path else {}
+    c = b.get("captions") or {}
+    return {"font": c.get("font") or b.get("font_body"), "weight": c.get("weight") or b.get("body_weight"),
+            "text": c.get("text"), "box": c.get("box"), "opacity": c.get("box_opacity"),
+            "head": b.get("font_heading"), "head_weight": b.get("heading_weight"),
+            "file": c.get("font_file") or (b.get("font_body_file") if c.get("font") in (None, b.get("font_body")) else None),
+            "head_file": b.get("font_heading_file")}
+
+
+def embed_font(path, weight, text):
+    """(family, [Fonts] lines): the brand's font at exactly this weight, only the
+    letters this video uses, carried inside the .ass. The burn and the checks then
+    need no installed font. libass draws a variable font only at its default
+    weight, so the weight is cut out here (fontTools)."""
+    import io
+    from fontTools.ttLib import TTFont
+    from fontTools import subset
+    f = TTFont(path)
+    if "fvar" in f:
+        from fontTools.varLib import instancer
+        f = instancer.instantiateVariableFont(f, {x.axisTag: max(x.minValue, min(x.maxValue, weight)) if x.axisTag == "wght"
+                                                  else x.defaultValue for x in f["fvar"].axes})
+    missing = sorted({ch for ch in text if not ch.isspace() and ord(ch) not in f.getBestCmap()})
+    if missing:
+        print(f"WARNING: {os.path.basename(path)} has no {' '.join(missing)} - those letters fall back to another font", file=sys.stderr)
+    sub = subset.Subsetter(subset.Options(name_IDs=[], notdef_outline=True, layout_features=["*"]))
+    sub.populate(text=text)
+    sub.subset(f)
+    family = f"Brand{re.sub(r'[^A-Za-z0-9]', '', os.path.basename(path).split('.')[0])}{weight}"
+    f["name"].names = []
+    for i, v in ((1, family), (2, "Regular"), (4, family), (6, family)):
+        f["name"].setName(v, i, 3, 1, 0x409)
+        f["name"].setName(v, i, 1, 0, 0)
+    f["OS/2"].usWeightClass, f["OS/2"].fsSelection, f["head"].macStyle = 400, 0x40, 0   # one face = "regular", nothing fakes a bold
+    b = io.BytesIO()
+    f.flavor = None
+    f.save(b)
+    d, out = b.getvalue(), []
+    for i in range(0, len(d), 3):   # the .ass format's own 6-bit text encoding
+        c = d[i:i + 3]
+        n = int.from_bytes(c + bytes(3 - len(c)), "big")
+        out += [chr(((n >> k) & 63) + 33) for k in (18, 12, 6, 0)[:len(c) + 1]]
+    e = "".join(out)
+    return family, [f"fontname: {family}_0.ttf"] + [e[i:i + 80] for i in range(0, len(e), 80)]
+
+
+def ass_color(hex_, opacity=1.0):
+    h = hex_.lstrip("#")
+    return f"&H{round((1 - opacity) * 255):02X}{h[4:6]}{h[2:4]}{h[0:2]}".upper()
+
+
 def main():
     ap = argparse.ArgumentParser(usage=__doc__)
     ap.add_argument("words")
@@ -170,8 +224,10 @@ def main():
     # rail - so the body starts at 40% and the hook at 28%.
     ap.add_argument("--body-y", type=float, default=0.40, help="first caption line, fraction of height")
     ap.add_argument("--hook-y", type=float, default=0.28)
-    ap.add_argument("--emphasis-font", default="Bebas Neue")  # NEVER Impact (user 2026-12-16)
+    ap.add_argument("--emphasis-font", default="")  # default Bebas Neue, or the brand's heading font; NEVER Impact (user 2026-12-16)
+    ap.add_argument("--brand", default="", help="brand.json: the brand's caption font, weight and colours")
     a = ap.parse_args()
+    B = brand_look(a.brand)
 
     W, H = (int(x) for x in a.size.split("x"))
     k = W / 1080
@@ -253,15 +309,44 @@ def main():
         e[1] = max(e[1], e[0] + 0.3)
 
     fs_body, fs_hook, fs_emph = round(54 * k), round(68 * k), round(96 * k)
-    style = ("Style: {name},{font},{fs},&H00FFFFFF,{sec},{box},&H00000000,{bold},0,0,0,100,100,0,0,"
+    style = ("Style: {name},{font},{fs},{fg},{sec},{box},&H00000000,{bold},0,0,0,100,100,0,0,"
              "{bs},{ol},{sh},8,{m},{m},{y},1")
+    fg = ass_color(B["text"]) if B["text"] else "&H00FFFFFF"
+    box = lambda default: ass_color(B["box"] or "#000000", B["opacity"] if B["opacity"] is not None else default)
+    # a weight above 1 in the Bold field is used by libass as the real font weight
+    body_font, body_bold = (B["font"], B["weight"] or 500) if B["font"] else ("Inter Medium", 0)
+    hook_font, hook_bold = (B["font"], max(B["weight"] or 0, 700)) if B["font"] else ("Inter", -1)
+    emph_font = a.emphasis_font or B["head"] or "Bebas Neue"
+    emph_bold = (B["head_weight"] or 0) if emph_font == B["head"] else 0
+    fonts = []
+    if B["file"] or B["head_file"]:
+        used = "".join(x[3] for x in events)
+        used = "".join(sorted(set(re.sub(r"\{[^}]*\}|\\N", "", used) + " ")))
+        try:
+            if B["file"]:
+                w = body_bold
+                body_font, x = embed_font(B["file"], w, used)
+                fonts += x
+                if hook_bold != w and not a.no_hook:
+                    hook_font, x = embed_font(B["file"], hook_bold, used)
+                    fonts += x
+                else:
+                    hook_font = body_font
+                body_bold = hook_bold = 0
+            if B["head_file"] and emph_font == B["head"] and emph_at:
+                emph_font, x = embed_font(B["head_file"], emph_bold or 400, used)
+                fonts += x
+                emph_bold = 0
+        except ImportError:
+            print("WARNING: fontTools is missing, so the brand's font is not embedded and a wrong font or weight can "
+                  "be burned. Run: python3 -m pip install --user fonttools", file=sys.stderr)
     styles = [
-        style.format(name="Default", font="Inter Medium", fs=fs_body, sec="&H000000FF", box="&H26000000",
-                     bold=0, bs=3, ol=round(12 * k), sh=0, m=round(162 * k), y=round(a.body_y * H)),
-        style.format(name="Hook", font="Inter", fs=fs_hook, sec="&H000000FF", box="&H00000000",
-                     bold=-1, bs=3, ol=round(22 * k), sh=0, m=round(172 * k), y=round(a.hook_y * H)),
-        style.format(name="Emphasis", font=a.emphasis_font, fs=fs_emph, sec="&HFF000000", box="&H00000000",
-                     bold=0, bs=1, ol=0, sh=round(3 * k), m=round(150 * k), y=round(a.body_y * H)),
+        style.format(name="Default", font=body_font, fs=fs_body, fg=fg, sec="&H000000FF", box=box(0.85),
+                     bold=body_bold, bs=3, ol=round(12 * k), sh=0, m=round(162 * k), y=round(a.body_y * H)),
+        style.format(name="Hook", font=hook_font, fs=fs_hook, fg=fg, sec="&H000000FF", box=box(1),
+                     bold=hook_bold, bs=3, ol=round(22 * k), sh=0, m=round(172 * k), y=round(a.hook_y * H)),
+        style.format(name="Emphasis", font=emph_font, fs=fs_emph, fg=fg, sec="&HFF000000", box="&H00000000",
+                     bold=emph_bold, bs=1, ol=0, sh=round(3 * k), m=round(150 * k), y=round(a.body_y * H)),
     ]
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(f"[Script Info]\nScriptType: v4.00+\nWrapStyle: 2\nScaledBorderAndShadow: yes\n"
@@ -269,6 +354,7 @@ def main():
                 "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
                 "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
                 "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n" + "\n".join(styles) +
+                ("\n\n[Fonts]\n" + "\n".join(fonts) if fonts else "") +
                 "\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
         for s, e, st, tx in events:
             f.write(f"Dialogue: {1 if st != 'Default' else 0},{t(s)},{t(e)},{st},,0,0,0,,{tx}\n")
