@@ -15,8 +15,8 @@ house style**.
 In Claude Code:
 
 ```
-/plugin marketplace add Istok-Media-Tool/video-edit-skills
-/plugin install video-edit@video-edit-skills
+/plugin marketplace add Istok-Media-Tool/istok-studio-skills
+/plugin install video-edit@istok-studio-skills
 ```
 
 Then ask Claude: **"Check my setup for the video-edit skills."** It runs
@@ -26,10 +26,10 @@ installs nothing without your OK.
 ### Turn on auto-update (once)
 
 1. In Claude Code type `/plugin`
-2. Marketplaces → `video-edit-skills` → **Enable auto-update**
+2. Marketplaces → `istok-studio-skills` → **Enable auto-update**
 
 New versions then download when Claude Code starts. To update by hand:
-`/plugin marketplace update video-edit-skills`
+`/plugin marketplace update istok-studio-skills`
 
 ## What you need
 
@@ -88,7 +88,7 @@ Without a key everything still works, only slower, through local
 ## Website skill (web-design plugin)
 
 ```
-/plugin install web-design@video-edit-skills
+/plugin install web-design@istok-studio-skills
 ```
 
 Say **"napravi sajt"** / **"make a website"**. Claude will not build anything
@@ -103,7 +103,7 @@ checks on desktop and phone, and publishes on Vercel when you ask.
 ## Brand skills (brand plugin)
 
 ```
-/plugin install brand@video-edit-skills
+/plugin install brand@istok-studio-skills
 ```
 
 Say **"smisli ime za moj brend"** / **"find a name for my brand"**. Claude
