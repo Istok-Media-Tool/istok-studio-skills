@@ -1,6 +1,6 @@
 {
   "name": "brand",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Build a brand step by step with Claude Code: first its name (a method, not a list of random ideas), then its identity, written into the brand in Istok Studio. For people who want no identity: a post in three ready looks, and the chosen one remembered. Redesigns a whole Instagram feed in the brand",
   "author": {
     "name": "vkasapic"
