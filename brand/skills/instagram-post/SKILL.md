@@ -131,6 +131,14 @@ No brand book at all: the section "whose brand is this" above.
   below closest to the book's own layouts, and `"handle"` when it is missing. When the book says so also: `fonts.caps`
   true (headlines in capitals), `fonts.weight` (e.g. 800), `"logo_on"` (`false` = no logo, `"end"` = last slide only; a
   post can still say otherwise with `logo`), `"logo_w"` (the logo's width in px on a 1080 px post).
+- **The book gives measures or a pattern? Write them in `brand.json` as `"look"`,** so posts match it to the pixel (px on
+  1080 x 1350; the other formats follow by themselves). Leave out what the book does not say; without `look` the style decides.
+  - `title`, `body`, `kicker`, `small` (handle, slide number) sizes; `gap`, `lh`, `ls`, `top`, `foot` (y of the handle), `arrow`: false
+  - `dots`: true, or `{"<ground>":"<dot colour>"}`; `dot`: [radius, step]. `accent`: `{"<ground>":"<accent on it>"}`
+  - `pic`: with a cut-out: `at` [x, y, w, h] of the picture, `foot`, `title`, `sit`: true = it stands on the bottom edge
+  - by layout, e.g. `"number":{"title":740,"number":"ink"}`, `"end":{"title":168,"valign":"bottom","logo":"top"}`
+  - a template that differs gets the same fields in its `start.box`: `"box":{"title":128,"pic":{"at":[0,0,1080,702],"top":762,"foot":1243}}`
+  Then export the book's own examples with the same words and compare them side by side with the book's pictures.
 - `_brend/book.json`: for every id in `templates_without_start` look at its picture in `_brend/templates/` and its
   `layout`, and add `"start"`: one slide in the form of step 2 that comes closest, with the kind of words it needs and no
   invented facts: `"start":{"layout":"number","ground":"#170A0C","title":"21","body":"..."}`. `img.src` may name a

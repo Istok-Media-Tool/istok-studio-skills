@@ -95,3 +95,11 @@
 .s.cut .in>.pic.flat{overflow:hidden}.s.cut .in>.pic{order:1;overflow:visible;border:0;border-radius:0;transform:none;background:none;width:100%}.s.cut .in>.pic img{object-fit:contain}
 /* a logo as wide as the brand book asks: the text makes room for it */
 .s.biglogo .ft{align-items:flex-end}.s.biglogo .in{bottom:calc(var(--lgh) + 100px)}.s.biglogo.fm-9x16 .in{bottom:calc(var(--lgh) + 310px)}
+/* the measures of a brand book (brand.look): text from the top, one footer row, a cut-out in its own place */
+.s.look.look.look .in{left:var(--px);right:var(--px);top:var(--kt);bottom:auto;height:var(--kh);padding:0;justify-content:var(--ka);gap:var(--kg)}
+.s.look.look .t{line-height:var(--lh)}.s.look.look .b{font-size:calc(var(--kb)*var(--zb)*var(--u));line-height:1.22;font-weight:700;max-width:none;color:var(--ink);text-wrap:wrap}
+.s.look.look .k{font-size:calc(var(--kk)*var(--u));line-height:43px;font-weight:700}.s.look.nink.ly-number .t{color:var(--ink)}
+.s.look.look.look .ft{top:var(--kf);bottom:auto;height:var(--kfh);align-items:center;font-size:var(--ks);line-height:43px;font-weight:700;color:var(--ink)}.s.look .ft u{opacity:1;margin:0}
+.s.look.lfoot .ft .hd{margin:0 0 0 auto}.s.look .ltop{position:absolute;left:var(--px);top:var(--kl)}.s.look .ltop .logo{display:block}
+.s.look.cut>.pic{position:absolute;min-height:0;overflow:visible}.s.look.cut>.pic img{object-fit:contain}
+.s.look .li{font-size:calc(47px*var(--zb));border-top:3px solid var(--ink);font-weight:700}
