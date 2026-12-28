@@ -131,6 +131,12 @@ Don't want any of that? Say **"samo mi napravi objavu"** / **"just make me a pos
 Claude draws your post in three ready looks, three more as many times as you like,
 and remembers the one you choose, so every next post looks like the same firm.
 
+Say **"redizajniraj moj Instagram"** / **"redesign my Instagram feed"** once the
+brand book is there. Claude pulls your last posts, shows what makes the profile a
+mess, proposes 2-3 cover systems on your own posts, redraws every cover and gives you a
+Now / New page and a zip. Covers of published reels can be swapped; published images
+and carousels can't, so those covers are for what comes next.
+
 Already have a brand? Say **"već imam brend, evo sajt i Instagram"** / **"here is
 my brand book"** and paste a link or a PDF. Claude reads the identity out of it,
 shows where it falls apart (five headline fonts, three slogans), agrees with you
