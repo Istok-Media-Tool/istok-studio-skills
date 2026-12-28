@@ -1,0 +1,18 @@
+<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Instagram objave</title>
+<link rel="stylesheet" href="/a/fonts/fonts.css"><link rel="stylesheet" href="/a/slides.css"><link rel="stylesheet" href="/a/editor.css">
+<style>body{display:block;height:auto}#wrap{max-width:940px;margin:0 auto;padding:22px 16px 60px}h1{font:700 26px/1.2 "Space Grotesk",Inter,sans-serif;margin:0}#sub{color:var(--m);margin:4px 0 18px}#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#grid a{position:relative;display:block;aspect-ratio:4/5;overflow:hidden;background:#fff;color:inherit}#grid a:focus-visible{outline:3px solid var(--a);outline-offset:2px}#grid .fr{border-radius:0;position:absolute;left:0;top:50%;transform:translateY(-50%)}#grid u{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.72);color:#fff;border-radius:6px;padding:1px 8px;text-decoration:none;font-weight:600}</style></head><body>
+<header><b id="brandn"></b><span class="sp"></span><span id="saved" role="status"></span><button id="new" class="pri"></button></header><div id="wrap"><h1 id="h"></h1><p id="sub"></p><div id="grid"></div></div>
+<script src="/a/core.js"></script><script>
+const $=s=>document.querySelector(s),f0=x=>"/f/"+encodeURIComponent(x);let D0,key="",en=false;
+function draw(){const w=($("#grid").clientWidth-8)/3;$("#grid").replaceChildren(...D0.posts.map(({id,post})=>{const S={...post,brand:D0.brand,format:FORMATS[post.format]?post.format:"4:5"},b="/p/"+encodeURIComponent(id),[W,H]=FORMATS[S.format],k=w/W,a=document.createElement("a"),f=document.createElement("span");
+  a.href=b+"/";a.setAttribute("aria-label",S.name||id);f.className="fr";f.style.cssText=`width:${w}px;height:${H*k}px`;f.innerHTML=slideHTML(S,0,{file:x=>b+"/f/"+encodeURIComponent(x)});f.firstChild.style.transform=`scale(${k})`;a.append(f);
+  if(S.slides.length>1){const u=document.createElement("u");u.textContent=S.slides.length;a.append(u)}return a}));document.querySelectorAll("#grid .s").forEach(fitSlide)}
+async function load(){const r=await fetch("/posts");if(!r.ok)return;const t=await r.text();if(t===key)return;const first=!key;key=t;D0=JSON.parse(t);en=(D0.posts[0]?.post.lang||D0.brand?.lang)==="en";const b=D0.brand;
+  if(first)for(const F of brandFaces({brand:b},f0)){try{await F.load();document.fonts.add(F)}catch{}}
+  await prepLogo({brand:b},f0);await Promise.all(FONTS.flatMap(f=>[`${f.w} 40px '${f.h}'`,`400 40px '${f.b}'`,`600 40px '${f.b}'`]).map(x=>document.fonts.load(x,"aščćžđ").catch(()=>0)));
+  document.documentElement.lang=en?"en":"sr";$("#brandn").textContent=b?.name||"";$("#h").textContent=b?.handle||b?.name||(en?"Posts":"Objave");$("#new").textContent=en?"New post":"Nova objava";
+  $("#sub").textContent=D0.posts.length?(en?"This is how the profile will look. Click a post to change it.":"Ovako će izgledati profil. Klikni objavu da je menjaš."):(en?"No posts yet. Start one here or ask Claude to write it.":"Još nema objava. Počni ovde ili reci Claude-u da je napiše.");draw()}
+$("#new").onclick=async()=>{const r=await fetch("/new",{method:"POST",body:JSON.stringify({lang:en?"en":"sr",name:en?"New post":"Nova objava"})}),j=await r.json();if(r.ok)location.href="/p/"+encodeURIComponent(j.id)+"/";else $("#saved").textContent=j.error};
+new ResizeObserver(()=>D0&&draw()).observe($("#wrap"));load();setInterval(()=>{if(!document.hidden)load()},3000);
+</script></body></html>

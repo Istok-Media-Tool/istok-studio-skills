@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/a/fonts/fonts.css"><link rel="stylesheet" href="/a/slides.css"><style>html,body{margin:0;overflow:hidden;background:#fff}</style></head><body><div id="r"></div><!-- the server answers this picture only when the slide is ready, so Chrome cannot save it too early --><script>const q=new URLSearchParams(location.search),h=new Image();h.src="/hold?id="+q.get("id");h.style.display="none";document.body.append(h)</script><script src="/a/core.js"></script><script>
+(async()=>{const S=await (await fetch((location.pathname.match(/^\/p\/[^/]+/)||[""])[0]+"/state")).json(),R=document.getElementById("r"),B=(location.pathname.match(/^\/p\/[^/]+/)||[""])[0],file=x=>B+"/f/"+encodeURIComponent(x);
+ brandFaces(S,file).forEach(f=>document.fonts.add(f));await prepLogo(S,file);
+ const idx=q.has("check")?S.slides.map((_,i)=>i):[+q.get("i")||0];
+ R.innerHTML=idx.map(i=>slideHTML(S,i,{file})).join("");
+ const F=fontOf(S);await Promise.all([`${F.w} 40px '${F.h}'`,`400 40px '${F.b}'`,`600 40px '${F.b}'`,`700 40px '${F.b}'`].map(x=>document.fonts.load(x,"aščćžđ").catch(()=>0)));
+ await document.fonts.ready;await Promise.all([...R.querySelectorAll("img")].map(i=>i.decode().catch(()=>0)));
+ const out=[...R.children].map((e,k)=>{const z=fitSlide(e);return{slide:idx[k]+1,scale:+z.toFixed(2),issues:slideIssues(S,idx[k],e)}});
+ if(q.has("check")){document.body.innerHTML="";const p=document.createElement("pre");p.id="report";p.textContent=JSON.stringify(out);document.body.append(p)}
+ await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await fetch("/ready?id="+q.get("id"))
+})().catch(e=>fetch("/ready?bad=1&id="+q.get("id")+"&why="+encodeURIComponent(e)))</script></body></html>

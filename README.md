@@ -131,6 +131,12 @@ Don't want any of that? Say **"samo mi napravi objavu"** / **"just make me a pos
 Claude draws your post in three ready looks, three more as many times as you like,
 and remembers the one you choose, so every next post looks like the same firm.
 
+Say **"otvori editor za moj brend"** / **"open the post editor for my brand"**, or ask for a post or
+a carousel. Claude reads the brand book first (from Istok Studio, or a PDF you send), writes the slides and
+opens one editor that works for any brand: your colours, fonts, logo, post templates, rules and pictures are
+in it. Click a text to change it, then save PNGs ready to post. It needs Google Chrome or Microsoft Edge. New
+pictures are optional and go through your FAL account, price first.
+
 Say **"redizajniraj moj Instagram"** / **"redesign my Instagram feed"** once the
 brand book is there. Claude pulls your last posts, shows what makes the profile a
 mess, proposes 2-3 cover systems on your own posts, redraws every cover and gives you a
