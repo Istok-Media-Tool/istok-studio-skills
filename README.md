@@ -135,7 +135,7 @@ Say **"otvori editor za moj brend"** / **"open the post editor for my brand"**, 
 a carousel. Claude reads the brand book first (from Istok Studio, or a PDF you send), writes the slides and
 opens one editor that works for any brand: your colours, fonts, logo, post templates, rules and pictures are
 in it. Click a text to change it, then save PNGs ready to post. It needs Google Chrome or Microsoft Edge. New
-pictures are optional and go through your FAL account, price first.
+pictures are optional and go through your fal or ElevenLabs account, price first.
 
 Say **"redizajniraj moj Instagram"** / **"redesign my Instagram feed"** once the
 brand book is there. Claude pulls your last posts, shows what makes the profile a
