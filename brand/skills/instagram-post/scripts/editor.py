@@ -313,17 +313,19 @@ def studio(base, src, lang=""):
     files = d.get("files") or []; ext = lambda f: Path(str(f.get("name") or "")).suffix.lower(); fontfiles = []
     items = {x.get("id"): x.get("name") for x in t.get("products") or []}
     have = {x.get("src"): x for x in catalog(lib)}; got, bad = 0, []
-    logos = []
+    logos = []; wanted = [f["url"] for f in files if f.get("url") and "istok:" + str(f.get("id") or Path(str(f.get("name") or "slika")).name) not in have]
+    with cf.ThreadPoolExecutor(6) as pool: ready = {u: pool.submit(fetch, u) for u in wanted}      # all at once, six at a time
+    load_ = lambda u: ready[u].result() if u in ready else fetch(u)
     for f in files:
         name = Path(str(f.get("name") or "slika")).name; part = str(f.get("part") or ""); label = str(f.get("label") or f.get("tag") or ""); src_id = "istok:" + str(f.get("id") or name)
         try:
-            if ext(f) in FONTS: p = lib / name; p.write_bytes(fetch(f["url"])); fontfiles.append(p)
+            if ext(f) in FONTS: p = lib / name; p.write_bytes(load_(f["url"])); fontfiles.append(p)
             elif part == "logo":
-                q = fetch(f["url"]); p = lib / (slug(Path(name).stem, "logo") + kind(q)); p.write_bytes(q); logos.append(p.name)
+                q = load_(f["url"]); p = lib / (slug(Path(name).stem, "logo") + kind(q)); p.write_bytes(q); logos.append(p.name)
             elif ext(f) in IMAGES and not re.match(r"(template|example)\b", label) and src_id not in have:      # finished posts are not material
                 title = re.sub(r"^(book|visuals?)[-_ ]+", "", Path(name).stem).replace("-", " ").strip().capitalize()
                 if label in items and items[label] and items[label].lower() not in title.lower(): title = f"{items[label]}, {title.lower()}"
-                add_pic(lib, fetch(f["url"]), title, group=GROUPS.get(part, "Iz brenda"), src=src_id); got += 1
+                add_pic(lib, load_(f["url"]), title, group=GROUPS.get(part, "Iz brenda"), src=src_id); got += 1
         except Exception as e: bad.append(f"{name}: {e}")
     if logos and b.get("logo") not in logos: b["logo"] = next((x for rx in (r"glavni|primar|main", r"^logo.*(crn|black|dark)", r"^logo") for x in logos if re.search(rx, x)), logos[0])
     f = t.get("fonts") or {}; real = [x for x in (f.get("heading"), f.get("body") or f.get("heading")) if x]
@@ -331,7 +333,7 @@ def studio(base, src, lang=""):
     write_json(lib / "brand.json", b)
     if fontfiles: b = add_brand(lib, fontfiles)
     if real: set_fonts(b); write_json(lib / "brand.json", b)
-    bk, more = book(lib, t, files); bad += more
+    bk, more = book(lib, t, files, load_); bad += more
     return {"folder": str(base), "brand": b["name"], "rules": len(bk["rules"]), "templates": [x["id"] for x in bk["templates"]], "templates_without_start": [x["id"] for x in bk["templates"] if not x.get("start")], "palette": b.get("palette"), "fonts": b.get("fonts"), "missing_fonts": b.get("missing", []), "logo": b.get("logo"), "logos": logos,
             "handle": b.get("handle"), "new_pictures": got, "catalogue": len(catalog(lib)), "not_loaded": bad, "note": note}
 
@@ -342,7 +344,7 @@ def both(v):
     return {"sr": str(v or "").strip(), "en": str(v or "").strip()}
 
 
-def book(lib, t, files):
+def book(lib, t, files, load_=fetch):
     """Rules and post templates of the brand book -> book.json, shown in the editor. `start`, written by Claude, survives a new import."""
     old = {x.get("id"): x for x in read_json(lib / "book.json", {}).get("templates", [])}; bad = []; pics = {}; rows = t.get("templates")
     rows = (rows.get("list") if isinstance(rows, dict) else rows) or []; ids = {str(x.get("id")) for x in rows if isinstance(x, dict)}
@@ -350,7 +352,7 @@ def book(lib, t, files):
         m = re.match(r"template:(.+)", str(f.get("label") or f.get("tag") or ""))
         if not m or m[1] not in ids: continue
         try:
-            q = fetch(f["url"]); (lib / "templates").mkdir(exist_ok=True); p = lib / "templates" / (slug(m[1]) + kind(q)); p.write_bytes(q); pics[m[1]] = p.name
+            q = load_(f["url"]); (lib / "templates").mkdir(exist_ok=True); p = lib / "templates" / (slug(m[1]) + kind(q)); p.write_bytes(q); pics[m[1]] = p.name
         except Exception as e: bad.append(f"{f.get('name')}: {e}"); pics[m[1]] = old.get(m[1], {}).get("pic")
     out = {"rules": [{"area": str(x.get("area") or "always"), "text": both(x.get("rule"))} for x in t.get("rules") or []
                      if isinstance(x, dict) and x.get("rule") and x.get("status", "approved") == "approved" and x.get("area", "always") in AREAS],
@@ -367,7 +369,7 @@ def set_fonts(b):
     """Head and body as the brand names them: the person's own file, else a bundled font, else the closest one."""
     key = lambda x: x.replace(" ", "").lower(); own = {key(x["name"]): x["name"] for x in b.get("files", [])}; ours = {key(x): x for x in BUNDLED}
     real = b["fontsFound"]; pick = [own.get(key(x)) or ours.get(key(x)) or nearest(x) for x in real[:2]]
-    b["fonts"] = {"head": pick[0], "body": pick[-1], **({"own": len(own)} if own else {})}
+    b["fonts"] = {**{k: v for k, v in (b.get("fonts") or {}).items() if k in ("caps", "weight")}, "head": pick[0], "body": pick[-1], **({"own": len(own)} if own else {})}
     b["missing"] = list(dict.fromkeys(x for x in real[:2] if key(x) not in own and key(x) not in ours))
 
 
@@ -375,7 +377,7 @@ def google_fonts(lib):
     """The brand's missing fonts from Google Fonts (free, open licence), as whole files saved beside brand.json."""
     b = read_json(lib / "brand.json", {}); got = []
     for name in b.get("missing", []):
-        try: css = fetch("https://fonts.googleapis.com/css?family=" + urllib.parse.quote_plus(name) + ":400,700,800").decode()
+        try: css = fetch("https://fonts.googleapis.com/css?family=" + urllib.parse.quote_plus(name) + ":400,700,800&subset=latin,latin-ext,cyrillic").decode()
         except RuntimeError: continue                    # not a Google font: the person adds the file
         for face_ in re.findall(r"@font-face\s*{(.*?)}", css, re.S):
             w = re.search(r"font-weight:\s*(\d+)", face_); u = re.search(r"url\((https://fonts\.gstatic\.com/[^)]+\.(ttf|otf|woff2?))\)", face_)
@@ -394,11 +396,15 @@ def posts(base):
 def new_post(base, d):
     if not (isinstance(d, dict) and isinstance(d.get("slides"), list) and d["slides"]): raise RuntimeError("the post has no slides")
     b = read_json(base / LIB / "brand.json", {})
-    for k, v in (("palette", "brand" if b.get("palette") else None), ("font", "brand" if b.get("fonts") else None), ("style", b.get("style")), ("lang", b.get("lang")), ("handle", b.get("handle"))):
-        if v and k not in d: d[k] = v
+    for k, v in (("palette", "brand" if b.get("palette") else None), ("font", "brand" if b.get("fonts") else None), ("style", b.get("style")), ("lang", b.get("lang")), ("logo", b.get("logo_on")), ("handle", b.get("handle"))):
+        if (v or (k == "logo" and v is False)) and k not in d: d[k] = v
     d = {**{k: v for k, v in START.items() if k != "slides"}, "handle": "", **d}; n = slug(d.get("name") or "objava"); p = base / n; k = 2
     while p.exists(): p = base / f"{n}-{k}"; k += 1
-    p.mkdir(parents=True); write_json(p / "post.json", d); return p
+    p.mkdir(parents=True)
+    for s in d["slides"]:                               # a catalogue picture named in the post is copied into it
+        f = base / LIB / "slike" / Path(str((s.get("img") or {}).get("src") or "-")).name
+        if f.is_file(): shutil.copyfile(f, p / f.name)
+    write_json(p / "post.json", d); return p
 
 
 # ---------------------------------------------------------------- export
@@ -597,7 +603,7 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     if a.check:
         rep = check(folder, port); print(json.dumps(rep)); bad = [r for r in rep if r["issues"]]
-        print("OK - every slide fits" if not bad else f"FIX {len(bad)} slide(s): overflow = shorten the text, words = over 45, hook = over 12 words, small = under 27 px, edge = too close to the edge")
+        print("OK - every slide fits" if not bad else f"FIX {len(bad)} slide(s): overflow = shorten the text, words = over 45, hook = over 12 words, small = under 27 px, edge = too close to the edge, glyph = the font has no such letter (č, š...): another font file")
     if a.export: print("\n".join(str(folder / "export" / n) for n in export(folder, port)))
 
 

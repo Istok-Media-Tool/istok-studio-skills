@@ -65,7 +65,7 @@ function paletteOf(S){
 function fontOf(S){
   if(S.font==="brand"&&S.brand?.fonts){const h=S.brand.fonts.head,b=S.brand.fonts.body,k=FONTS.find(f=>f.h===h);
     const own=(S.brand.files||[]).filter(x=>x.name===h&&!x.it),ws=own.map(x=>x.w||400);
-    return {...(k||{w:700,f:.95,ls:"-.02em",lh:1.08}),...(own.length&&!own.some(x=>x.vf)?{w:ws.includes(700)?700:Math.max(...ws)}:{}),id:"brand",n:h,h,b:b||h}}
+    return {...(k||{w:700,f:.95,ls:"-.02em",lh:1.08}),...(own.length&&!own.some(x=>x.vf)?{w:ws.includes(700)?700:Math.max(...ws)}:{}),...(S.brand.fonts.weight?{w:S.brand.fonts.weight}:{}),...(S.brand.fonts.caps!==undefined?{u:S.brand.fonts.caps?1:0}:{}),id:"brand",n:h,h,b:b||h}}
   if(S.font&&typeof S.font==="object")return {w:700,f:.95,ls:"-.02em",lh:1.08,id:"own",n:S.font.h,...S.font};
   return byId(FONTS,S.font)||FONTS[0];
 }
@@ -75,10 +75,11 @@ function toneOf(S,i){
   if(i===0)return st.tones[0];if(i===n-1&&n>2)return st.tones[2];
   return st.tones[1][(i-1)%st.tones[1].length];
 }
-function colorsOf(S,i){
-  const [bg,ink,acc,acc2]=paletteOf(S),t=toneOf(S,i),im=S.slides[i].img;
+function colorsOf(S,i,own){                                // own = the flat ground of a cut-out picture that has no see-through one
+  const [bg,ink,acc,acc2]=paletteOf(S),t=toneOf(S,i),im=S.slides[i].img,G=hexOk(S.slides[i].ground||"")?S.slides[i].ground:own;
   let c;
-  if(t===1)c={bg:acc,ink:best(acc,bg,ink),acc:contrast(acc,acc2)>1.7?acc2:best(acc,ink,bg),acc2:bg};
+  if(G){const k=best(G,ink,bg);c={bg:G,ink:k,acc:[acc,acc2,bg,"#ffffff"].find(x=>contrast(G,x)>=3&&x.toLowerCase()!==k.toLowerCase())||k,acc2:contrast(G,acc2)>1.5?acc2:acc}}
+  else if(t===1)c={bg:acc,ink:best(acc,bg,ink),acc:contrast(acc,acc2)>1.7?acc2:best(acc,ink,bg),acc2:bg};
   else if(t===2){const d=lum(bg)<lum(ink)?bg:ink,l=d===bg?ink:bg;c={bg:d,ink:best(d,l),acc:contrast(d,acc)>2.2?acc:acc2,acc2}}
   else c={bg,ink:best(bg,ink),acc,acc2};
   if(im?.src&&im.mode==="full"&&S.style!=="collage"&&S.style!=="postcard"){c={bg:"#0d0d0d",ink:"#ffffff",acc:contrast("#0d0d0d",acc)>4.5?acc:contrast("#0d0d0d",acc2)>4.5?acc2:"#ffffff",acc2}}
@@ -99,16 +100,30 @@ async function prepLogo(S,file){
     const box=[0,W-1,(H-1)*W,H*W-1].every(p=>d[p*4+3]>230);
     if(s[3])LOGOS[n]={c:"#"+s.slice(0,3).map(x=>Math.round(x/s[3]).toString(16).padStart(2,"0")).join(""),r:(i.naturalWidth||2)/(i.naturalHeight||1),box}}catch{}
 }
+/* Looks at a cut-out picture once: a drawing on one flat colour (a JPG) gives the slide its ground, and its empty margins are cut off */
+const PICS={};
+async function prepPics(S,file){
+  await Promise.all(S.slides.filter(s=>s.img?.src&&s.img.mode==="cut").map(async s=>{const u=file(s.img.src);if(PICS[u]!==undefined)return;PICS[u]=await flatPic(u)}));
+}
+async function flatPic(u){
+  try{const i=new Image();i.src=u;await i.decode();const W=120,H=Math.max(20,Math.round(120*i.naturalHeight/i.naturalWidth)),c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.drawImage(i,0,0,W,H);
+    const d=g.getImageData(0,0,W,H).data,at=(x,y)=>[...d.slice((y*W+x)*4,(y*W+x)*4+4)],q=[at(1,1),at(W-2,1),at(1,H-2),at(W-2,H-2)];if(q.some(p=>p[3]<250))return null;
+    const m=[0,1,2].map(k=>Math.round(q.reduce((a,p)=>a+p[k],0)/4)),off=p=>Math.max(...m.map((v,k)=>Math.abs(v-p[k])));
+    if(q.some(p=>off(p)>5))return null;for(let x=1;x<W-1;x++)if(off(at(x,1))>7)return null;
+    let l=W,r=0,t=H,b=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(off(at(x,y))>26){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
+    if(r<=l||b<=t)return null;return{c:"#"+m.map(v=>v.toString(16).padStart(2,"0")).join(""),b:[l/W,t/H,(r+1)/W,(b+1)/H],r:W/H}}catch{return null}
+}
 /* Logo in the footer. Where its own colours would disappear, it is drawn in one readable colour */
 function logoHTML(S,i,C,file){
   const n=S.brand?.logo;if(!n||S.logo===false||(S.logo==="end"&&i<S.slides.length-1))return"";
   const m=LOGOS[n],g=S.style==="collage"?C.acc2:S.style==="film"?"#000000":C.bg,home=g.toLowerCase()===paletteOf(S)[0].toLowerCase();
-  if(m&&!m.box&&contrast(m.c,g)<(home?1.6:3))return `<i class="logo mono" style="width:${Math.min(230,Math.round(52*m.r))}px;--logo:url(&quot;${esc(file(n))}&quot;)"></i>`;
-  return `<img class="logo" src="${esc(file(n))}" alt="">`;
+  const w=+S.brand.logo_w||0,big=w&&m?`width:${w}px;height:${Math.round(w/m.r)}px;max-width:none;`:"";          // logo_w = the width the brand book asks for
+  if(m&&!m.box&&contrast(m.c,g)<(home?1.6:3))return `<i class="logo mono" style="${big||`width:${Math.min(230,Math.round(52*m.r))}px;`}--logo:url(&quot;${esc(file(n))}&quot;)"></i>`;
+  return `<img class="logo" style="${big}" src="${esc(file(n))}" alt="">`;
 }
 /* One slide as HTML. o.edit = text can be edited, o.file = turns a file name into an address */
 function slideHTML(S,i,o={}){
-  const s=S.slides[i],st=byId(STYLES,S.style)||STYLES[0],F=fontOf(S),C=colorsOf(S,i),[W,H]=FORMATS[S.format]||FORMATS["4:5"];
+  const s=S.slides[i],st=byId(STYLES,S.style)||STYLES[0],F=fontOf(S),flat=S.slides[i].img?.mode==="cut"&&PICS[(o.file||(x=>x))(S.slides[i].img.src)]||null,C=colorsOf(S,i,flat?.c),[W,H]=FORMATS[S.format]||FORMATS["4:5"];
   const L=TSIZE[s.layout]?s.layout:"text",n=S.slides.length,file=o.file||(x=>x),ed=o.edit?' contenteditable="true" spellcheck="false"':"";
   const z=s.size||{},pos=s.pos||{},al=s.align||{},col=s.color||{};
   const fs=k=>{let r="";if(z[k])r+=`--u:${+z[k]};`;if(pos[k])r+=`left:${+pos[k][0]}px;top:${+pos[k][1]}px;`;
@@ -124,13 +139,13 @@ function slideHTML(S,i,o={}){
       return `<div class="li"><i>${k+1}</i><span class="fld" data-f="i${k}" style="${fs("i"+k)}"${ed}>${rich(x)}</span></div>`}).join("")+"</div>";
   }
   const im=s.img?.src?s.img:null,cut=im?.mode==="cut",mode=im?(cut?"card":["full","top","card"].includes(im.mode)?im.mode:"full"):"none";   // cut = a cut-out drawing: whole, no frame, under the text
-  const pic=im?`<div class="pic"><img src="${esc(file(im.src))}" alt="" draggable="false" style="object-position:${+(im.x??50)}% ${+(im.y??50)}%;transform:scale(${+(im.z||1)});transform-origin:${+(im.x??50)}% ${+(im.y??50)}%"></div>`:"";
+  const pic=im?`<div class="pic${flat?" flat":""}"><div class="fitp"${flat?` data-b="${flat.b.join()}" data-r="${flat.r}"`:""}><img src="${esc(file(im.src))}" alt="" draggable="false" style="object-position:${+(im.x??50)}% ${+(im.y??50)}%;transform:scale(${+(im.z||1)});transform-origin:${+(im.x??50)}% ${+(im.y??50)}%"></div></div>`:"";
   const extra=(s.extra||[]).map((x,k)=>`<div class="x fld${x.h?" xh":""}" data-f="x${k}" style="left:${+x.x||0}px;top:${+x.y||0}px;--u:${+x.s||1};color:var(--${x.c==="acc"?"acct":"ink"});text-align:${["center","right"].includes(x.a)?x.a:"left"}"${ed}>${rich(x.t)}</div>`).join("");
   const logo=logoHTML(S,i,C,file);
   const num=S.nums!==false&&n>1?`<span class="num">${i+1}<u>/</u>${n}</span>`:"";
   const v=`--W:${W}px;--H:${H}px;--bg:${C.bg};--ink:${C.ink};--acc:${C.acc};--acc2:${C.acc2};--onacc:${C.onacc};--onacc2:${C.onacc2};--acct:${C.acct};--sub:${C.sub};--line:${C.line};`+
-    `--fh:'${F.h.replace(/['\\;]/g,"")}';--fb:'${(F.b||F.h).replace(/['\\;]/g,"")}';--hw:${+F.w};--ls:${F.ls};--lh:${+F.lh};--ts:${TSIZE[L]*F.f}px;--tt:${F.u?"uppercase":"none"}`;
-  return `<div class="s st-${st.id} ly-${L} im-${mode}${cut?" cut":""} fm-${S.format.replace(":","x")} v${i%3}${(s.body||"").length>110?" long":""}${C.acct===C.ink?" noacc":""}" data-grow="${L==="number"?1:st.grow}" style="${v}">
+    `--fh:'${F.h.replace(/['\\;]/g,"")}';--fb:'${(F.b||F.h).replace(/['\\;]/g,"")}';--hw:${+F.w};--ls:${F.ls};--lh:${+F.lh};--ts:${TSIZE[L]*F.f}px;--tt:${F.u?"uppercase":"none"}${S.brand?.logo_w&&LOGOS[S.brand.logo]?`;--lgh:${Math.round(S.brand.logo_w/LOGOS[S.brand.logo].r)}px`:""}`;
+  return `<div class="s st-${st.id} ly-${L} im-${mode}${cut?" cut":""}${logo&&S.brand?.logo_w&&LOGOS[S.brand.logo]?" biglogo":""} fm-${S.format.replace(":","x")} v${i%3}${(s.body||"").length>110?" long":""}${C.acct===C.ink?" noacc":""}" data-grow="${L==="number"?1:st.grow}" style="${v}">
 <div class="deco"><i class="d1"></i><i class="d2"></i><i class="d3"></i><b class="ghost">${i+1}</b></div>${mode==="card"?"":pic}<div class="scrim"></div>
 <div class="in">${f("kicker","div","k")}${f("title","h1","t")}${list}${f("body","p","b")}${mode==="card"?pic:""}</div>${extra}
 <div class="ft">${logo}<span class="hd">${esc(S.handle||"")}</span>${num}${i<n-1&&n>1&&S.arrow!==false?'<svg class="ar" viewBox="0 0 60 30"><path d="M2 15H56M44 3L56 15L44 27" fill="none" stroke="currentColor" stroke-width="4"/></svg>':""}</div></div>`;
@@ -148,9 +163,15 @@ function fitSlide(el){
     for(const x of box.querySelectorAll(".fld"))if(x.scrollWidth>x.clientWidth+2)return true;return false};
   el.style.setProperty("--z",z);el.style.setProperty("--zb",1);
   while(over()&&z>.3){z*=.95;el.style.setProperty("--z",z.toFixed(3));el.style.setProperty("--zb",Math.max(.62,Math.min(1,z*1.12)).toFixed(3))}
+  const fp=el.querySelector(".fitp[data-b]");
+  if(fp){const [l,u,r,b]=fp.dataset.b.split(",").map(Number),W=fp.offsetWidth,H=fp.offsetHeight,q=+fp.dataset.r,w=Math.min(W,H*q),h=w/q,k=Math.min(4,.98*Math.min(W/((r-l)*w),H/((b-u)*h)));
+    fp.style.transform=`scale(${k}) translate(${-((l+r)/2-.5)*w}px,${-((u+b)/2-.5)*h}px)`}
   const first=kids.find(x=>!x.classList.contains("pic"));if(first)el.style.setProperty("--st",el.offsetHeight-box.offsetTop-first.offsetTop+"px");  // how high the dark ground behind text on a photo must reach
   el.dataset.z=z.toFixed(2);el.dataset.over=over()?1:0;return z;
 }
+/* A letter the font does not have is drawn in another font: the same letter then changes its width with the fallback */
+const GLYPH={};
+function noGlyph(font,w,ch){if(!document.fonts.check(`${w} 20px '${font}'`,ch))return false;return GLYPH[font+w+ch]??=(()=>{const g=(noGlyph.c??=document.createElement("canvas")).getContext("2d"),m=f=>{g.font=`${w} 200px '${font}', ${f}`;return g.measureText(ch).width};return Math.abs(m("monospace")-m("serif"))>1})()}
 /* What could go wrong on Instagram, in plain words */
 function slideIssues(S,i,el){
   const s=S.slides[i],r=[],[W,H]=FORMATS[S.format]||FORMATS["4:5"];
@@ -161,7 +182,9 @@ function slideIssues(S,i,el){
   const k=el.getBoundingClientRect().width/W||1,R=el.getBoundingClientRect();
   for(const x of el.querySelectorAll(".fld")){if(!x.textContent.trim())continue;
     if(parseFloat(getComputedStyle(x).fontSize)<27)r.push("small");
-    const b=x.getBoundingClientRect(),g=document.createRange();g.selectNodeContents(x);const c=g.getBoundingClientRect();
+    const q=getComputedStyle(x),fam=q.fontFamily.split(",")[0].replace(/["']/g,"").trim(),up=q.textTransform==="uppercase"?x.textContent.toUpperCase():x.textContent;
+    if([...new Set(up)].some(c=>/\p{L}/u.test(c)&&noGlyph(fam,q.fontWeight,c)))r.push("glyph");
+    const b=x.getBoundingClientRect(),g=document.createRange();g.selectNodeContents(x);const c0=g.getBoundingClientRect(),c={left:c0.left,right:c0.right,top:Math.max(c0.top,b.top),bottom:Math.min(c0.bottom,b.bottom)};     // a font's empty space above and below its letters is not text
     if((c.left-R.left)/k<30||(R.right-c.right)/k<30||(c.top-R.top)/k<30||(R.bottom-c.bottom)/k<30)r.push("edge")}
   return [...new Set(r)];
 }

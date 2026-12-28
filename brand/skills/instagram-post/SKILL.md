@@ -128,10 +128,13 @@ No brand book at all: the section "whose brand is this" above.
 **Then set the editor to the book, once per brand:**
 - `_brend/brand.json`: check `palette` ([background, text, main colour, second colour]; the text must be easy to read on
   the background), `fonts.head` / `fonts.body` and `logo` against the rules, and correct them. Add `"style"`: the style
-  below closest to the book's own layouts, and `"handle"` when it is missing.
+  below closest to the book's own layouts, and `"handle"` when it is missing. When the book says so also: `fonts.caps`
+  true (headlines in capitals), `fonts.weight` (e.g. 800), `"logo_on"` (`false` = no logo, `"end"` = last slide only; a
+  post can still say otherwise with `logo`), `"logo_w"` (the logo's width in px on a 1080 px post).
 - `_brend/book.json`: for every id in `templates_without_start` look at its picture in `_brend/templates/` and its
   `layout`, and add `"start"`: one slide in the form of step 2 that comes closest, with the kind of words it needs and no
-  invented facts: `"start":{"layout":"number","tone":1,"title":"21","body":"..."}`. A click on the template in the editor
+  invented facts: `"start":{"layout":"number","ground":"#170A0C","title":"21","body":"..."}`. `img.src` may name a
+  catalogue picture. A click on the template in the editor
   adds that slide. A new import keeps it.
 
 The editor draws its own nine styles in the brand's colours and fonts. It does not copy a template's exact coordinates,
@@ -165,12 +168,12 @@ Write `post.json` (see `examples/`) and add it: `E "<brand folder>" --new post.j
 - **style** clean, poster, magazine, collage, grid, retro, film, postcard, bignum.
 - **palette** ajvar, jadran, novine, noc, suma, malina, kajmak, beton, sljiva, espreso, limun, cigla, menta, ponoc, `brand`, or four hex colours [background, text, main, second].
 - **font** inter, bebas, anton, playfair, dmserif, instrument, space, brico, unbounded, fraunces, caveat, archivo, oswald, mono, or `brand`. For Cyrillic text use the ones marked `cyr:1` in `assets/core.js`.
-- **img.mode** full (behind the text), top, card, cut (a cut-out drawing, whole, under the text). Photo files stand in the same folder.
-- optional per slide: `tone` 0 base, 1 colour, 2 dark.
+- **img.mode** full (behind the text), top, card, cut (a cut-out drawing, whole, under the text). Photo files stand in the same folder; a file name from `_brend/slike/` is copied in by `--new`. A drawing on one flat colour (a JPG from the Studio) works as `cut` too: the slide takes that colour and the empty margins go.
+- optional per slide: `ground`, one of the brand's colours as hex, when the book says which ground stands for what; else `tone` 0 base, 1 colour, 2 dark.
 - **logo** (whole post): nothing = on every slide, `"end"` = last slide only, `false` = none. Follow the book. Where the logo's own colours would disappear, it is drawn in one readable colour.
 
 Start from the brand's own template for this kind of post (its `needs` and word limits), and keep to the style of the brand. Check, then open:
-`E "<post folder>" --check` - fix everything it names (too much text, small letters, text near the edge).
+`E "<post folder>" --check` - fix everything it names (too much text, small letters, text near the edge, a letter the font lacks).
 **Check against the brand book too**, rule by rule: `_brend/book.json` and `get_brand_context`. The command sees only sizes and edges.
 Open the BRAND folder in the browser pane: a `.claude/launch.json` entry (`python3`, args: the script, the brand folder, `--port 8780`; another port for another brand) and preview_start. One entry per brand is enough for all its posts. Without a browser pane run it in the background; it prints the address. They see all posts as on the profile, "New post", and in each post the brand's templates, rules and pictures.
 
