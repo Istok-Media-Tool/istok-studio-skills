@@ -151,7 +151,7 @@ async function loadLib(){try{const r=await fetch(B+"/lib");if(!r.ok)return;const
 /* a drawing with see-through corners stands cut out, a photo fills the slide */
 async function isCut(src){try{const i=new Image();i.src=src;await i.decode();const c=el("canvas",{width:40,height:40}),g=c.getContext("2d");g.drawImage(i,0,0,40,40);const d=g.getImageData(0,0,40,40).data;return[0,39,1560,1599].filter(p=>d[p*4+3]<20).length>1}catch{return false}}
 async function usePic(x){const r=await post("/use",{file:x.file}),j=await r.json();if(!r.ok)return say(D("Slika nije pronađena.|The picture was not found."),1);const cut=await isCut(file(j.name))||!!(PICS[file(j.name)]=await flatPic(file(j.name)));fresh.delete(x.file);
-  change(()=>{const s=S.slides[cur],m=s.img?.mode;s.img={mode:cut?"cut":m&&m!=="cut"?m:"full",x:50,y:50,z:1,src:j.name}})}
+  change(()=>{const s=S.slides[cur],m=s.img?.mode;if(PICS[file(j.name)])delete s.ground;s.img={mode:cut?"cut":m&&m!=="cut"?m:"full",x:50,y:50,z:1,src:j.name}})}
 const forClaude=()=>D("Napravi slike koje sam tražio u editoru za Instagram objave.|Make the pictures I asked for in the Instagram post editor.");
 async function copyAsk(){try{await navigator.clipboard.writeText(forClaude());say(D("Kopirano. Nalepi u razgovor sa Claude-om.|Copied. Paste it into the chat with Claude."))}catch{say(D("Napiši Claude-u: |Write to Claude: ")+forClaude(),1)}}
 function lib(){
