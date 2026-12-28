@@ -367,3 +367,7 @@ At the end call `get_brand_context` and read it as a stranger would. Then give
 the person the link to the page and ask which proposals they approve. What they
 approve becomes `approved`, the rest stays `proposed`. Inspiration pictures belong
 to other people: they never go into posts or onto the brand's page.
+
+**Then go back to what they came for.** If the brand was made because of something else
+(a landing page, posts, a reel), say in one sentence that the brand is ready and start
+that job yourself. If not, propose the next step from `get_studio_guide`.

@@ -8,6 +8,11 @@ description: Put ONE reference to a series people are watching right now (Netfli
 
 Do this once per conversation; skip it when another skill has already done it.
 
+**Know the Studio.** Call `get_studio_guide` (the Istok Studio connector) if you haven't
+in this conversation: which skills there are, what comes before what, and how far this
+person's brand is. When it says something has to come first, lead them through that and
+then come back to this job by yourself. No such tool: go on.
+
 **Read the brand.** Call `get_brand_context` (the Istok Studio connector) with the
 job you are doing. Leave the brand out unless the person names one: you get their
 main brand. Ask which brand only when the request clearly belongs to another one.
@@ -49,10 +54,13 @@ short and plain, naming the decisions you would be guessing in THIS request:
 > the most likely answer, and that is the same one everybody gets who types "write
 > me a script that holds attention". It would be correct, and it could be anyone's.
 
-Then offer three ways on, and wait for the answer:
+Then propose the first way, mention the other two in one sentence, and wait for the answer:
 
-1. **Make or connect the brand** in Istok Studio (studio.istok.media). Best: done
-   once, every skill uses it from then on.
+1. **The brand first, then this job.** For a site, a page or a post: the skill
+   `brand-identity` (with no name yet, `brand-name` before it), saved in Istok Studio
+   (studio.istok.media), then straight back to what they asked for. For a script a short
+   talk is enough, saved to the brand as you go. Give it as numbered steps that end with
+   the thing they came for. Done once, every skill uses it from then on.
 2. **Five questions now**, in one message: who is speaking and what have they
    really done; who is it for; what do they believe that others in their field
    don't; one sentence the way they really say it; what do they have that can be

@@ -8,6 +8,11 @@ description: Chapter / era / section cards over a talking-head reel made with Hy
 
 Do this once per conversation; skip it when another skill has already done it.
 
+**Know the Studio.** Call `get_studio_guide` (the Istok Studio connector) if you haven't
+in this conversation: which skills there are, what comes before what, and how far this
+person's brand is. When it says something has to come first, lead them through that and
+then come back to this job by yourself. No such tool: go on.
+
 **Read the brand.** Call `get_brand_context` (the Istok Studio connector) with the
 job you are doing. Leave the brand out unless the person names one: you get their
 main brand. Ask which brand only when the request clearly belongs to another one.
