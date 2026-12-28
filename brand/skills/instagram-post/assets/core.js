@@ -171,7 +171,9 @@ function fitSlide(el){
 }
 /* A letter the font does not have is drawn in another font: the same letter then changes its width with the fallback */
 const GLYPH={};
-function noGlyph(font,w,ch){if(!document.fonts.check(`${w} 20px '${font}'`,ch))return false;return GLYPH[font+w+ch]??=(()=>{const g=(noGlyph.c??=document.createElement("canvas")).getContext("2d"),m=f=>{g.font=`${w} 200px '${font}', ${f}`;return g.measureText(ch).width};m("monospace");m("serif");return Math.abs(m("monospace")-m("serif"))>1})()}
+function noGlyph(font,w,ch){
+  if(!document.fonts.check(`${w} 20px '${font}'`,ch))return false;
+  return GLYPH[font+w+ch]??=(()=>{const m=f=>{const e=document.createElement("span");e.textContent=ch.repeat(5);e.style.cssText=`position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;letter-spacing:0;font:${w} 100px '${font.replace(/['\\;]/g,"")}',${f}`;document.body.append(e);const x=e.getBoundingClientRect().width;e.remove();return x};return Math.abs(m("monospace")-m("serif"))>1})()}
 /* What could go wrong on Instagram, in plain words */
 function slideIssues(S,i,el){
   const s=S.slides[i],r=[],[W,H]=FORMATS[S.format]||FORMATS["4:5"];
