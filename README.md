@@ -134,8 +134,9 @@ and remembers the one you choose, so every next post looks like the same firm.
 Say **"otvori editor za moj brend"** / **"open the post editor for my brand"**, or ask for a post or
 a carousel. Claude reads the brand book first (from Istok Studio, or a PDF you send), writes the slides and
 opens one editor that works for any brand: your colours, fonts, logo, post templates, rules and pictures are
-in it. Click a text to change it, then save PNGs ready to post. It needs Google Chrome or Microsoft Edge. New
-pictures are optional and go through your fal or ElevenLabs account, price first.
+in it. Click a text to change it, then save PNGs ready to post. It needs Google Chrome or Microsoft Edge.
+Connect fal or ElevenLabs in Claude and it also suggests new visuals for every post and draws them in your brand's
+style: you see the ideas and the price first, and nothing is made without your yes.
 
 Say **"redizajniraj moj Instagram"** / **"redesign my Instagram feed"** once the
 brand book is there. Claude pulls your last posts, shows what makes the profile a

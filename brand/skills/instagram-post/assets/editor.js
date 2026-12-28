@@ -143,7 +143,7 @@ function book(){
 }
 
 /* ---------- picture catalogue ---------- */
-let LIB={pics:[],requests:[]},libKey="",group="",ask="",askCut=true,fresh=new Set();
+let libIdea="",LIB={pics:[],requests:[]},libKey="",group="",ask="",askCut=true,askOpen=true,fresh=new Set();
 const post=(u,d)=>fetch(B+u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});
 async function loadLib(){try{const r=await fetch(B+"/lib");if(!r.ok)return;const t=await r.text();if(t===libKey)return;const first=!libKey,old=new Set(LIB.pics.map(x=>x.file));libKey=t;LIB=JSON.parse(t);
   if(!first){const n=LIB.pics.filter(x=>!old.has(x.file));n.forEach(x=>fresh.add(x.file));if(n.length){group="";say(D("Nova slika je u katalogu|A new picture is in the catalogue"))}}
@@ -159,12 +159,14 @@ function lib(){
   const G={"Proizvodi":"Proizvodi|Products","Ljudi":"Ljudi|People","Prostor":"Prostor|Space","Iz brenda":"Iz brenda|From the brand","Nove slike":"Nove slike|New pictures","Moje slike":"Moje slike|My pictures"};
   const gs=[...new Set(LIB.pics.map(x=>x.group||"Moje slike"))];if(!gs.includes(group))group="";const ps=LIB.pics.filter(x=>!group||(x.group||"Moje slike")===group).sort((p,q)=>(q.at||0)-(p.at||0)||p.title.localeCompare(q.title));
   const sel=el("select",{"aria-label":D("Grupa slika|Picture group"),onchange:()=>{group=sel.value;lib()}},el("option",{value:""},D("Sve slike|All pictures")+` (${LIB.pics.length})`),...gs.map(g=>el("option",{value:g,selected:g===group},D(G[g]||g))));
+  const idea=typeof S.slides[cur]?.idea==="string"?S.slides[cur].idea.trim():"";libIdea=idea;
   const tx=el("textarea",{rows:3,placeholder:D("npr. tegla sa paprikama, spreda|e.g. a jar of peppers, from the front"),"aria-label":D("Opiši novu sliku|Describe the new picture")});tx.value=ask;tx.oninput=()=>{ask=tx.value;go.disabled=!ask.trim()};
   const go=el("button",{class:"pri",disabled:!ask.trim(),onclick:async()=>{const r=await post("/request",{text:ask,cut:askCut,slide:cur+1,format:S.format});if(!r.ok)return say(D("Zahtev nije sačuvan.|The request was not saved."),1);ask="";await loadLib();copyAsk()}},D("Zatraži od Claude-a|Ask Claude"));
   const ck=el("input",{type:"checkbox"});ck.checked=askCut;ck.onchange=()=>askCut=ck.checked;
   L.replaceChildren(el("h2",{},D("Slike brenda|Brand pictures"),el("button",{class:"lock",onclick:()=>pick("image/*",async f=>{await send(f,"lib");await loadLib()},1)},D("dodaj svoju|add yours"))),
     ...(LIB.pics.length?[gs.length>1?sel:"",el("div",{class:"pics"},...ps.map(x=>el("button",{class:fresh.has(x.file)?"new":"",title:x.title,"aria-label":D("Stavi na slajd: |Put on the slide: ")+x.title,onclick:()=>usePic(x)},el("img",{src:`${B}/l/${encodeURIComponent(x.file)}`,alt:"",loading:"lazy"}))))]:[el("p",{class:"hint"},D("Još nema slika. Dodaj svoju ili zatraži novu.|No pictures yet. Add yours or ask for a new one."))]),
-    el("details",{class:"ask",open:!!(ask||LIB.requests.length)},el("summary",{},D("Nova slika|New picture")),tx,el("label",{class:"ck"},ck,D("Isečen crtež, bez pozadine|Cut-out, no background")),go,
+    el("details",{class:"ask",open:askOpen,ontoggle:e=>{askOpen=e.target.open}},el("summary",{},D("Nova slika|New picture")),
+      idea?el("button",{class:"idea",onclick:()=>{ask=idea;lib()}},el("b",{},D("Ideja za ovaj slajd|Idea for this slide")),idea):"",tx,el("label",{class:"ck"},ck,D("Isečen crtež, bez pozadine|Cut-out, no background")),go,
       el("p",{class:"hint"},D("Claude je pravi preko tvog fal ili ElevenLabs naloga. Prvo ti kaže cenu.|Claude makes it with your fal or ElevenLabs account. It tells you the price first.")),
       ...LIB.requests.map(x=>el("div",{class:"req"},el("span",{},x.text),el("button",{"aria-label":D("Otkaži zahtev|Cancel the request"),onclick:async()=>{await post("/unrequest",{id:x.id});loadLib()}},"×"))),
       LIB.requests.length?el("button",{onclick:copyAsk},D("Kopiraj poruku za Claude|Copy the message for Claude")):""));
@@ -173,6 +175,7 @@ setInterval(()=>{if(!document.hidden)loadLib()},3000);
 
 /* ---------- this slide ---------- */
 function props(){
+  if((S.slides[cur]?.idea||"").trim()!==libIdea)lib();
   const s=S.slides[cur],P=$("#props"),seg=(o,v,fn)=>el("div",{class:"seg"},...o.map(([k,t])=>el("button",{class:v===k?"on":"","aria-pressed":v===k,onclick:()=>fn(k)},t))),lab=t=>el("label",{},t);
   const L=el("select",{"aria-label":D("Raspored|Layout"),onchange:()=>change(()=>{const q=S.slides[cur];q.layout=L.value;if(/list|compare/.test(L.value)&&!q.items?.length)q.items=L.value==="list"?[D("Prvo|First"),D("Drugo|Second"),D("Treće|Third")]:[D("Pre | kako je bilo|Before | how it was").split("|").slice(0,2).join("|"),D("Posle | kako je sada|After | how it is now").split("|").slice(0,2).join("|")]})},...LAYOUTS.map(([k,a,b])=>el("option",{value:k,selected:s.layout===k},D(a+"|"+b))));
   P.replaceChildren(lab(D("Raspored|Layout")),L);
