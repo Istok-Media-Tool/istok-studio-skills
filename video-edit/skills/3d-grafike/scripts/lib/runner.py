@@ -210,6 +210,11 @@ def main():
         print(f"NOTE  '{o}' of '{a}' leaps {d:.1f} units in one frame at {k} (fine for a take-off or a hit). Otherwise blend into the new pose over 6-10 frames (mix + ramp), a hand first travels, then grabs", flush=True)
     if A.get("check") and far[0] > .15:
         print(f"NOTE  a hand or foot is {far[0]:.2f} units too far for its limb at frame {far[1]} (fine in a leap through the air): a planted foot then floats or slides, a hand misses its prop. Bring the target closer, lower the body or step nearer", flush=True)
+    if A.get("check"):
+        print("LOOK ", p3d.LOOK["surface"], "| colours in this scene:", " ".join(sorted(p3d.USED)), flush=True)
+        un = [c for c in p3d.LOOK["colors"] if c not in p3d.USED]
+        if un:
+            print("NOTE  colours of the look that this scene does not use:", " ".join(un), flush=True)
     print("DONE", flush=True)
 
 

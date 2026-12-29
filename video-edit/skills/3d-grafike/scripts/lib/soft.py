@@ -1,7 +1,7 @@
 """soft animals: any pattern painted on felt, and body parts that bend along a curve.   from soft import *"""
 import bpy, math, numpy as np
 from objs import *
-from p3d import _obj, _getco, _setco, ik3, set_bone
+from p3d import LOOK, recol, _obj, _getco, _setco, ik3, set_bone
 from mathutils import Matrix, Vector
 sm = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((x - a) / (b - a), 0, 1))      # soft step 0..1 between a and b
 
@@ -18,14 +18,19 @@ def painted(name="painted"):
     mr = N.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = .25; mr.inputs['From Max'].default_value = .75; mr.inputs['To Min'].default_value = .74; mr.inputs['To Max'].default_value = 1.2
     L.new(noise(5, 5, .65), mr.inputs[0]); v = N.new('ShaderNodeVectorMath'); v.operation = 'SCALE'; L.new(c.outputs['Color'], v.inputs[0]); L.new(mr.outputs[0], v.inputs['Scale'])
     L.new(v.outputs[0], I['Base Color']); I['Roughness'].default_value = .95; I['Specular IOR Level'].default_value = .05; I['Sheen Weight'].default_value = .3; I['Sheen Roughness'].default_value = .5
-    bu = N.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = .5; bu.inputs['Distance'].default_value = .035; L.new(noise(18, 6, .7), bu.inputs['Height']); L.new(bu.outputs[0], I['Normal']); return m
+    bu = N.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = .5; bu.inputs['Distance'].default_value = .035; L.new(noise(18, 6, .7), bu.inputs['Height']); L.new(bu.outputs[0], I['Normal'])
+    q = {"clay": (.52, .35, .2), "vinyl": (.3, .5, .02), "paper": (.85, .1, .1), "wood": (.5, .35, .15), "watercolor": (.95, .04, .3)}.get(LOOK["surface"])      # the look of the brand: no wool
+    if LOOK["surface"] == "watercolor": mr.inputs['To Min'].default_value, mr.inputs['To Max'].default_value = .74, 1.24
+    elif q: mr.inputs['To Min'].default_value, mr.inputs['To Max'].default_value = .93, 1.06
+    if q: I['Roughness'].default_value, I['Specular IOR Level'].default_value, bu.inputs['Strength'].default_value = q; I['Sheen Weight'].default_value = 0.
+    return m
 
 
 def paint(o, fn):
     """fn(points Nx3 in the object's own coordinates) -> weights [(hex, w 0..1), ...] laid over each other; also for the wool object of fuzz()"""
     P = _getco(o); col = np.zeros((len(P), 3))
     for h, w in fn(P):
-        w = np.broadcast_to(np.asarray(w, float), len(P))[:, None]; col = col * (1 - w) + np.array(lin(hexc(h))) * w
+        w = np.broadcast_to(np.asarray(w, float), len(P))[:, None]; col = col * (1 - w) + np.array(lin(hexc(recol(h)))) * w
     a = o.data.attributes.new("col", 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[col, np.ones(len(P))].astype(np.float32).ravel())
     a = o.data.attributes.new("rest", 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', P.astype(np.float32).ravel())
 

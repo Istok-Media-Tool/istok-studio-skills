@@ -90,7 +90,7 @@ Without a key everything still works, only slower, through local
 | `illustrated-story` | one hand-drawn world told with you: drawn scenes wiped in by leaves, signs that pop on your words, a character flying out of the drawing, an object on your palm that follows your hand |
 | `room-graphics` | drawn watercolour characters that live in the real room: they walk in through the real door, stand on the floor at the right size, go behind the desk and the speaker, react to your words, walk out - with real steps and small sounds |
 | `akvarel-stil` | the one graphics look for every video: watercolour puppets in the band-painting hand, with the painting code and a reference |
-| `3d-grafike` | real 3D characters, animals and props (felt and clay, made in Blender) that stand on your real table, shelf or floor: with shadows, behind or in front of you, following the camera, acting on the exact word. Needs [Blender](https://www.blender.org/download/) (free); Claude offers to install it the first time |
+| `3d-grafike` | real 3D characters, animals and props in YOUR brand's style (your colours, in felt, clay, glossy toy, paper, wood or watercolour) that stand on your real table, shelf or floor: with shadows, behind or in front of you, following the camera, acting on the exact word. The character is first drawn with ElevenLabs or fal, then modelled in [Blender](https://www.blender.org/download/) (free; Claude offers to install it the first time) |
 
 ## Website skill (web-design plugin)
 

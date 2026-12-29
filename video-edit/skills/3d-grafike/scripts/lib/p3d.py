@@ -6,9 +6,27 @@ TAU=2*math.pi
 hexc=lambda h:tuple(int(h.lstrip('#')[i:i+2],16)/255 for i in(0,2,4))
 lin=lambda c:tuple(x/12.92 if x<=.04045 else((x+.055)/1.055)**2.4 for x in c)
 _M={};RNG=np.random.default_rng(7);FUZZ=[1.0]
+# ------------------------------------------------------------------ the brand's look
+SURFACES={"felt":{},"clay":{"felt":"clay","cloth":"clay"},"vinyl":{k:"vinyl" for k in("felt","cloth","clay")},"paper":{k:"paper" for k in("felt","cloth","clay")},"wood":{"felt":"wood","cloth":"wood"},"watercolor":{k:"paint" for k in("felt","cloth","clay","wood","paper")}}
+LOOK={"surface":"felt","colors":{}};USED={}
+def look(src=None,surface=None,colors=None):
+    """the look of a brand for everything in the scene, at the top of scene.py: look("look.json") or look(surface="vinyl", colors={"#library colour": "#brand colour"})"""
+    d={}
+    if src:
+        import sys,os,json
+        f=src if os.path.isabs(src) else os.path.join(os.path.dirname(os.path.abspath(sys._getframe(1).f_globals.get("__file__","."))),src);d=json.load(open(f,encoding="utf-8"))
+    LOOK["surface"]=surface or d.get("surface","felt")
+    if LOOK["surface"] not in SURFACES:raise ValueError(f"surface {LOOK['surface']!r}: one of {', '.join(SURFACES)}")
+    LOOK["colors"]={a.upper():b for a,b in {**d.get("colors",{}),**(colors or {})}.items()};_M.clear();return d
+def recol(h):
+    """library colour -> brand colour"""
+    USED[h.upper()]=USED.get(h.upper(),0)+1;return LOOK["colors"].get(h.upper(),h)
 # ------------------------------------------------------------------ materials
 def mat(col,kind="felt",name=None,**k):
-    """felt | clay | cloth | metal | gloss | glass | paper | glow | wood"""
+    """felt | clay | cloth | metal | gloss | glass | paper | glow | wood | vinyl | paint (watercolour)"""
+    col=recol(col);k0=kind;kind=SURFACES[LOOK["surface"]].get(kind,kind)
+    if "stripe" in k:k["stripe"]=(recol(k["stripe"][0]),k["stripe"][1])
+    if k0!=kind:k={a:b for a,b in k.items() if a not in("rough","var","bump")};k.update(sss=0.) if kind=="clay" else None
     key=(col,kind,tuple(sorted(k.items())))
     if key in _M:return _M[key]
     m=bpy.data.materials.new(name or f"{kind}_{col}");m.use_nodes=True;nt=m.node_tree;N=nt.nodes;L=nt.links
@@ -18,24 +36,30 @@ def mat(col,kind="felt",name=None,**k):
     tc=N.new('ShaderNodeTexCoord');src=tc.outputs['Object']
     def noise(sc,det=4,rough=.6):
         n=N.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=sc;n.inputs['Detail'].default_value=det;n.inputs['Roughness'].default_value=rough;L.new(src,n.inputs['Vector']);return n.outputs[0]
-    S={"felt":(9,.95,.05,26,.55,.035),"cloth":(6,.9,.1,40,.35,.02),"clay":(3.2,.52,.35,9,.22,.02),"wood":(3,.5,.35,14,.18,.02),"paper":(4,.85,.1,30,.1,.01),"metal":(3,.32,.5,8,.08,.01),"gloss":(3,.12,.6,8,.03,.005),"glass":(3,.05,.8,8,.02,.004)}[kind]
-    amt=k.get("var",.16 if kind in("felt","cloth") else .09)
+    S={"felt":(9,.95,.05,26,.55,.035),"cloth":(6,.9,.1,40,.35,.02),"clay":(3.2,.52,.35,9,.22,.02),"wood":(3,.5,.35,14,.18,.02),"paper":(4,.85,.1,30,.1,.01),"metal":(3,.32,.5,8,.08,.01),"gloss":(3,.12,.6,8,.03,.005),"glass":(3,.05,.8,8,.02,.004),"vinyl":(3,.3,.5,8,.03,.004),"paint":(1.5,.95,.04,38,.45,.02)}[kind]
+    amt=k.get("var",.16 if kind in("felt","cloth") else (.07 if k0=="clay" else .15) if kind=="paint" else .03 if kind=="vinyl" else .045 if kind=="wood" and k0!=kind else .09)
     mx=N.new('ShaderNodeMix');mx.data_type='RGBA';mx.inputs[6].default_value=(*[x*(1-amt*1.6) for x in c],1);mx.inputs[7].default_value=(*[min(1,x*(1+amt*1.5)+.004) for x in c],1)
     if kind=="wood":
         w=N.new('ShaderNodeTexWave');w.inputs['Scale'].default_value=2.2;w.inputs['Distortion'].default_value=5;w.inputs['Detail'].default_value=3
         if k.get("across"):w.bands_direction=k["across"];w.inputs['Scale'].default_value=k.get("grain",.75);w.inputs['Distortion'].default_value=7      # across = the axis across the grain: 'Z' for a plank that lies along X
         L.new(src,w.inputs['Vector']);L.new(w.outputs[1],mx.inputs[0])
+    elif kind=="paint":                                                     # blooms: light and dark pools of pigment with soft borders
+        mr=N.new('ShaderNodeMapRange');mr.interpolation_type='SMOOTHSTEP';mr.inputs['From Min'].default_value=.3;mr.inputs['From Max'].default_value=.7;L.new(noise(S[0],3,.5),mr.inputs[0]);L.new(mr.outputs[0],mx.inputs[0])
     else:L.new(noise(S[0]),mx.inputs[0])
     out=mx.outputs[2]
     if "stripe" in k:                                                       # (colour, period): horizontal knit stripes
         c2,per=k["stripe"];sx=N.new('ShaderNodeSeparateXYZ');L.new(src,sx.inputs[0]);ma=N.new('ShaderNodeMath');ma.operation='MULTIPLY';ma.inputs[1].default_value=1/per;L.new(sx.outputs[2],ma.inputs[0])
         fr=N.new('ShaderNodeMath');fr.operation='FRACT';L.new(ma.outputs[0],fr.inputs[0]);gt=N.new('ShaderNodeMath');gt.operation='GREATER_THAN';gt.inputs[1].default_value=.55;L.new(fr.outputs[0],gt.inputs[0])
         m2=N.new('ShaderNodeMix');m2.data_type='RGBA';L.new(gt.outputs[0],m2.inputs[0]);L.new(out,m2.inputs[6]);m2.inputs[7].default_value=(*lin(hexc(c2)),1);out=m2.outputs[2]
+    if kind=="paint":                                                      # pigment pools towards the edge of the form
+        lw=N.new('ShaderNodeLayerWeight');lw.inputs['Blend'].default_value=.5;pw=N.new('ShaderNodeMath');pw.operation='POWER';pw.inputs[1].default_value=2.2;L.new(lw.outputs['Facing'],pw.inputs[0])
+        m3=N.new('ShaderNodeMix');m3.data_type='RGBA';L.new(pw.outputs[0],m3.inputs[0]);L.new(out,m3.inputs[6]);m3.inputs[7].default_value=(*[x*.42 for x in c],1);out=m3.outputs[2]
     L.new(out,I['Base Color']);I['Roughness'].default_value=k.get("rough",S[1]);I['Specular IOR Level'].default_value=S[2]
     bu=N.new('ShaderNodeBump');bu.inputs['Strength'].default_value=S[4];bu.inputs['Distance'].default_value=S[5]*k.get("bump",1);L.new(noise(S[3],6,.7),bu.inputs['Height']);L.new(bu.outputs[0],I['Normal'])
     if kind=="clay":I['Subsurface Weight'].default_value=k.get("sss",.14);I['Subsurface Radius'].default_value=(.12,.05,.03);I['Subsurface Scale'].default_value=.35
     if kind in("felt","cloth"):I['Sheen Weight'].default_value=.35;I['Sheen Roughness'].default_value=.5
     if kind=="metal":I['Metallic'].default_value=.85
+    if kind=="vinyl":I['Coat Weight'].default_value=.35;I['Coat Roughness'].default_value=.18
     if kind=="glass":I['Coat Weight'].default_value=.8
     m["base"]=c;_M[key]=m;return m
 # ------------------------------------------------------------------ meshes
@@ -110,6 +134,7 @@ def _setco(o,a):
     d=o.data;(d.vertices if o.type=='MESH' else d.attributes['position'].data).foreach_set('co' if o.type=='MESH' else 'vector',a.ravel());d.update() if o.type=='MESH' else d.update_tag()
 def fuzz(o,dens=900,L=.05,r=.0022,mats=None,lay=.6,seed=0,clump=0,curl=.35):
     """wool fibres standing on the surface (a Curves object parented to o)"""
+    if LOOK["surface"]!="felt":dens*=.001;r=0.                             # other materials have no wool
     dens*=FUZZ[0];me=o.data;me.calc_loop_triangles();n=len(me.loop_triangles);v=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',v);v=v.reshape(-1,3);t=np.empty(n*3,np.int32);me.loop_triangles.foreach_get('vertices',t);t=t.reshape(-1,3)
     A,B,C=v[t[:,0]],v[t[:,1]],v[t[:,2]];cr=np.cross(B-A,C-A);ar=np.linalg.norm(cr,axis=1)/2;N=max(1,int(ar.sum()*dens));g=np.random.default_rng(seed+11);i=g.choice(n,N,p=ar/ar.sum());u=g.random((N,2));f=u.sum(1)>1;u[f]=1-u[f]
     p=A[i]+(B-A)[i]*u[:,:1]+(C-A)[i]*u[:,1:];nn=cr[i]/(np.linalg.norm(cr[i],axis=1,keepdims=True)+1e-9);d=nn+g.normal(0,lay,(N,3));d/=np.linalg.norm(d,axis=1,keepdims=True)

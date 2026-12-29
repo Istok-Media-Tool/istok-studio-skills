@@ -26,6 +26,20 @@ def build():
   when `py` is lifted (jump, flight, growing). `dy` + farther / - nearer without moving on the picture (who covers whom).
 - Visible in a frame = what is in the returned lists. Children of a listed root come along. `obj["hide"] = True` hides one part.
 
+## The look of a brand: `look("look.json")`
+At the top of `scene.py`, after the imports. Without it: felt and the library's own colours.
+```json
+{"name": "the brand", "surface": "vinyl",
+ "colors": {"#566A8C": "#FF4A2E", "#4F8A88": "#1F3BFF"},
+ "words": "bright, bold, city, a bit cheeky", "never": "pastel, fur, retro"}
+```
+- `surface` for everything soft in the scene (metal, glass and light stay what they are): `felt` (wool fibres) `clay` `vinyl` (glossy toy) `paper`
+  `wood` (painted, grain on clothes and props) `watercolor` (pools of pigment). See `reference/surfaces.jpg`.
+- `colors`: library colour -> brand colour. `render.py ... --check` prints every colour of the scene and says which entries match nothing.
+  It is an exact match, so natural things (skin, leaves, a fox) stay as they are until you name them. Costumes take brand colours directly: `dict(BOY, top="#FF4A2E")`.
+- `words` and `never` are for the pictures (`reference/prompts.md`) and for you. One thing in another material: `mat(col, "wood")` follows the look, `metal gloss glass glow` do not.
+- One file per brand, kept with the brand's materials: the next video then looks like the same firm.
+
 ## Characters: `Puppet(costume, name)`
 Ready costumes: `POSTMAN CHEF WITNESS JUDGE ASTRO VIEWER BOY GIRL WOMAN CELEB FAN PAPERBOY AGENT`. Change one: `Puppet(dict(BOY, top="#7E9A74", hat=None))`.
 Keys: `skin hair hairstyle(short|bald|bun|long|curly) mustache glasses top leg shoe arm glove cuff topkw=dict(stripe=("#B5553B", .42))
