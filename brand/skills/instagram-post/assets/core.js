@@ -109,11 +109,13 @@ function colorsOf(S,i,own){                                // own = the flat gro
 }
 /* The person's own font files, each with its real weight */
 const brandFaces=(S,file)=>(S.brand?.files||[]).map(f=>new FontFace(f.name,`url("${file(f.file)}")`,{weight:f.vf?"100 900":String(f.w||400),style:f.it?"italic":"normal"}));
+/* load, not decode(): decode() can wait for seconds in a page that is not being painted */
+const loadPic=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
 /* Looks at the logo once: its average colour, its shape, and whether it stands on its own box */
 const LOGOS={};
 async function prepLogo(S,file){
   const n=S.brand?.logo;if(!n||LOGOS[n])return;
-  try{const i=new Image();i.src=file(n);await i.decode();const c=document.createElement("canvas"),W=c.width=120,H=c.height=60,g=c.getContext("2d");g.drawImage(i,0,0,W,H);
+  try{const i=await loadPic(file(n));const c=document.createElement("canvas"),W=c.width=120,H=c.height=60,g=c.getContext("2d");g.drawImage(i,0,0,W,H);
     const d=g.getImageData(0,0,W,H).data,s=[0,0,0,0];for(let k=0;k<d.length;k+=4)if(d[k+3]>128){s[0]+=d[k];s[1]+=d[k+1];s[2]+=d[k+2];s[3]++}
     const seen={};for(let k=0;k<d.length;k+=4)if(d[k+3]>200){const h=[d[k],d[k+1],d[k+2]].map(x=>Math.min(255,Math.round(x/32)*32).toString(16).padStart(2,"0")).join("");seen[h]=(seen[h]||0)+1}
     const main=Object.entries(seen).filter(([,n])=>n>s[3]*.004).map(([h])=>"#"+h);
@@ -126,7 +128,7 @@ async function prepPics(S,file){
   await Promise.all(S.slides.filter(s=>s.img?.src&&s.img.mode==="cut").map(async s=>{const u=file(s.img.src);if(PICS[u]!==undefined)return;PICS[u]=await flatPic(u)}));
 }
 async function flatPic(u){
-  try{const i=new Image();i.src=u;await i.decode();const W=120,H=Math.max(20,Math.round(120*i.naturalHeight/i.naturalWidth)),c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.drawImage(i,0,0,W,H);
+  try{const i=await loadPic(u);const W=120,H=Math.max(20,Math.round(120*i.naturalHeight/i.naturalWidth)),c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.drawImage(i,0,0,W,H);
     const d=g.getImageData(0,0,W,H).data,edge=()=>{let l=W,r=0,t=H,b=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>40){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}if(!(r>l&&b>t))return null;const cs={};let n=0;for(let k=0;k<d.length;k+=4)if(d[k+3]>200){n++;const h="#"+[0,1,2].map(j=>Math.min(255,Math.round(d[k+j]/12)*12).toString(16).padStart(2,"0")).join("");cs[h]=(cs[h]||0)+1}return{b:[l/W,t/H,(r+1)/W,(b+1)/H],r:W/H,cs,n}},at=(x,y)=>[...d.slice((y*W+x)*4,(y*W+x)*4+4)],q=[at(1,1),at(W-2,1),at(1,H-2),at(W-2,H-2)];if(q.every(p=>p[3]<10))return edge();if(q.some(p=>p[3]<250))return null;
     const m=[0,1,2].map(k=>Math.round(q.reduce((a,p)=>a+p[k],0)/4)),off=p=>Math.max(...m.map((v,k)=>Math.abs(v-p[k])));
     if(q.some(p=>off(p)>5))return null;for(let x=1;x<W-1;x++)if(off(at(x,1))>7)return null;
@@ -205,11 +207,12 @@ function fitSlide(el){
   el.style.setProperty("--z",z);el.style.setProperty("--zb",1);
   const cmp=el.querySelector(".cmp");if(cmp){cmp.classList.remove("stk");if([...cmp.querySelectorAll(".fld")].some(x=>x.scrollWidth>x.clientWidth+2))cmp.classList.add("stk")}      // a long word: the boxes go one under the other
   const low=el.classList.contains("ly-number")?.16:.3;while(over()&&z>low){z*=.95;el.style.setProperty("--z",z.toFixed(3));el.style.setProperty("--zb",Math.max(.62,Math.min(1,z*(el.classList.contains("look")?1.7:1.12))).toFixed(3))}
+  const bad=over();      // before the picture is scaled: its empty margins are not text
   const fp=el.querySelector(".fitp[data-b]");
   if(fp){const [l,u,r,b]=fp.dataset.b.split(",").map(Number),W=fp.offsetWidth,H=fp.offsetHeight,q=+fp.dataset.r,w=Math.min(W,H*q),h=w/q,k=Math.min(4,(el.classList.contains("look")?.96:.98)*Math.min(W/((r-l)*w),H/((b-u)*h)));
     fp.style.transform=`scale(${k}) translate(${-((l+r)/2-.5)*w}px,${fp.dataset.sit?H/2/k-(b-.5)*h:-((u+b)/2-.5)*h}px)`}
   const first=kids.find(x=>!x.classList.contains("pic"));if(first)el.style.setProperty("--st",el.offsetHeight-box.offsetTop-first.offsetTop+"px");  // how high the dark ground behind text on a photo must reach
-  el.dataset.z=z.toFixed(2);el.dataset.over=over()?1:0;moved.forEach(([x,l,t])=>{x.style.left=l;x.style.top=t});return z;
+  el.dataset.z=z.toFixed(2);el.dataset.over=bad?1:0;moved.forEach(([x,l,t])=>{x.style.left=l;x.style.top=t});return z;
 }
 /* A letter the font does not have is drawn in another font: the same letter then changes its width with the fallback */
 const GLYPH={};

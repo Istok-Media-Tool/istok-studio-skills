@@ -171,7 +171,7 @@ async function loadLib(){try{const at=rev;let r;try{r=await fetch(B+"/lib")}catc
   if(!first){const n=LIB.pics.filter(x=>!old.has(x.file));n.forEach(x=>fresh.add(x.file));if(n.length){group="";say(D("Nova slika je u katalogu|A new picture is in the catalogue"))}}
   if(S){lib();book()}}catch{}}
 /* a drawing with see-through corners stands cut out, a photo fills the slide */
-async function isCut(src){try{const i=new Image();i.src=src;await i.decode();const c=el("canvas",{width:40,height:40}),g=c.getContext("2d");g.drawImage(i,0,0,40,40);const d=g.getImageData(0,0,40,40).data;return[0,39,1560,1599].filter(p=>d[p*4+3]<20).length>1}catch{return false}}
+async function isCut(src){try{const i=await loadPic(src);const c=el("canvas",{width:40,height:40}),g=c.getContext("2d");g.drawImage(i,0,0,40,40);const d=g.getImageData(0,0,40,40).data;return[0,39,1560,1599].filter(p=>d[p*4+3]<20).length>1}catch{return false}}
 async function usePic(x){const r=await post("/use",{file:x.file}),j=await r.json();if(!r.ok)return say(D("Slika nije pronađena.|The picture was not found."),1);const fp=PICS[file(j.name)]=await flatPic(file(j.name)),cut=await isCut(file(j.name))||!!fp;fresh.delete(x.file);
   change(()=>{const s=S.slides[cur],m=s.img?.mode;if(PICS[file(j.name)]?.c)delete s.ground;s.img={mode:cut?"cut":m&&m!=="cut"?m:"full",x:50,y:50,z:1,src:j.name};
     const U=file(j.name);if(cut&&melt(U,colorsOf(S,cur,PICS[U]?.c).bg)>=.45){delete s.ground;const t=[0,1,2].map(v=>{s.tone=v;return[melt(U,colorsOf(S,cur).bg),v]}).sort((a,b)=>a[0]-b[0])[0];s.tone=t[1]}})}      // the drawing must not disappear in the ground
@@ -235,7 +235,7 @@ $("#dlg").onclose=()=>dk=null;
 /* ---------- saving images ---------- */
 $("#export").onclick=async()=>{const b=$("#export");b.disabled=true;b.textContent=D("Pravim slike…|Making images…");await flush();if(dirty){b.disabled=false;b.textContent=D("Sačuvaj slike|Save images");return}
   const none=S.slides.findIndex(s=>!s.img?.src&&!(s.extra||[]).length&&![s.title,s.body,s.kicker,...(s.items||[])].join("").trim());if(none>=0){cur=none;sel=null;draw();b.disabled=false;return say(D("Ovaj slajd je prazan. Napiši naslov ili ga obriši.|This slide is empty. Write a title or delete it."),1)}
-  await Promise.all([...$("#strip").querySelectorAll("img")].map(i=>i.decode().catch(()=>0)));warn();const iss=[...$("#strip").querySelectorAll(".th")].map((b,i)=>S.slides[i]?slideIssues(S,i,b.querySelector(".s")):[]),lost=iss.findIndex(x=>x.includes("picture"));
+  await Promise.all([...$("#strip").querySelectorAll("img")].map(i=>i.complete||new Promise(r=>{i.addEventListener("load",r);i.addEventListener("error",r)})));warn();const iss=[...$("#strip").querySelectorAll(".th")].map((b,i)=>S.slides[i]?slideIssues(S,i,b.querySelector(".s")):[]),lost=iss.findIndex(x=>x.includes("picture"));
   if(lost>=0){cur=lost;sel=null;draw();b.disabled=false;return say(D("Na ovom slajdu nedostaje slika. Dodaj je ponovo ili je ukloni.|The picture on this slide is missing. Add it again or remove it."),1)}
   try{const r=await fetch(B+"/export",{method:"POST"}),j=await r.json();if(!r.ok)throw new Error(j.error);const d=$("#dlg"),t=Date.now(),im=j.files.filter(x=>x.endsWith(".png"));
     const a=el("a",{href:`${B}/f/export/objava.zip?${t}`,download:(S.name||"objava").replace(/[^\p{L}\d -]/gu,"")+".zip"});a.append(el("button",{class:"pri"},D("Preuzmi sve (ZIP)|Download all (ZIP)")));
@@ -248,11 +248,11 @@ $("#cap").oninput=e=>typed(e,v=>S.caption=v);$("#copy").onclick=async()=>{try{aw
 addEventListener("keydown",e=>{if(dk&&/^Arrow/.test(e.key)){e.preventDefault();return dk(e)}const f=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.nodeName)||e.target.isContentEditable;
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="z"&&!/^(INPUT|TEXTAREA)$/.test(e.target.nodeName)){e.preventDefault();typing=null;e.shiftKey?step(fut,hist):step(hist,fut)}
   else if(!f&&!$("#dlg").open&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){cur=Math.max(0,Math.min(S.slides.length-1,cur+(e.key==="ArrowLeft"?-1:1)));sel=null;draw()}});
-let sz="";new ResizeObserver(()=>{const b=$("#stage"),k=b.clientWidth+"x"+b.clientHeight;if(!S||k===sz||b.contains(document.activeElement))return;sz=k;stage()}).observe($("#stage"));
-let rs;addEventListener("resize",()=>{clearTimeout(rs);rs=setTimeout(()=>{stage();light()},120)});
+let sz="",ready=false;new ResizeObserver(()=>{if(!ready)return;const b=$("#stage"),k=b.clientWidth+"x"+b.clientHeight;if(!S||k===sz||b.contains(document.activeElement))return;sz=k;stage()}).observe($("#stage"));
+let rs;addEventListener("resize",()=>{clearTimeout(rs);rs=setTimeout(()=>{if(ready){stage();light()}},120)});
 addEventListener("beforeunload",e=>{if(dirty){flush();e.preventDefault()}});
 (async()=>{const first=await fetch(B+"/state");if(!first.ok){S={lang:navigator.language.startsWith("en")?"en":"sr"};document.querySelector("header").innerHTML='<a href="/" id="all">'+D("Sve objave|All posts")+"</a>";$("main").replaceChildren();offline(first.status===404?"gone":"broken");if(first.status===404)$("#down").textContent=D("Ova objava ne postoji ili je obrisana.|This post does not exist or was deleted.");setInterval(async()=>{const r=await fetch(B+"/state").catch(()=>0);if(r&&r.ok)location.reload()},3000);return}
   S=await first.json();let left;try{left=JSON.parse(localStorage.getItem(DR))}catch{}
 rev=S._rev;delete S._rev;brandNow=JSON.stringify(S.brand);if(left?.S?.slides?.length){const br=S.brand;S={...left.S,brand:br};rev=left.rev;dirty=true}S.lang??="sr";S.format=FORMATS[S.format]?S.format:"4:5";if(S.brand){lockd.palette=S.palette==="brand";lockd.font=S.font==="brand"}await loadBrandFonts();
-  await Promise.all(FONTS.flatMap(f=>[`${f.w} 40px '${f.h}'`,`400 40px '${f.b}'`,`600 40px '${f.b}'`]).map(x=>document.fonts.load(x,"aščćžđ").catch(()=>0)));draw();say("");if(dirty)flush();loadLib()})();
+  await Promise.all(FONTS.flatMap(f=>[`${f.w} 40px '${f.h}'`,`400 40px '${f.b}'`,`600 40px '${f.b}'`]).map(x=>document.fonts.load(x,"aščćžđ").catch(()=>0)));ready=true;draw();say("");if(dirty)flush();loadLib()})();
 $("#all").addEventListener("click",e=>{if(down==="off"){e.preventDefault();keep()}});
