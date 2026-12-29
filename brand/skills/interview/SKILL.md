@@ -75,7 +75,7 @@ If you catch yourself asking about opinions, values, customers in general, goals
 
 Once, halfway, read back in two lines what you understood, together with the next question. People who cannot tell a story are very good at saying "no, it wasn't like that".
 
-By the eighth question at least four of the six are touched, and all of them before the closing one. When time is short, drop finds, not the six. Stop at 12 to 15 answers or when they tire, and offer to go on another day. If the closing answer opens a story, follow it.
+By the eighth question at least four of the six are touched, and all of them before the closing one. If by then nobody has said who comes and for what, ask it before the closing one, as a person: "Po šta dolazi čovek koji vam dolazi najčešće?" When time is short, drop finds, not the six. Stop at 12 to 15 answers or when they tire, and offer to go on another day. If the closing answer opens a story, follow it.
 
 ## 6. Save after every answer, before the next question
 **The next question is not sent until the last answer is saved.** Each time, in one go:
@@ -87,25 +87,34 @@ The **record** is a file `interview-<brand>.json` in the project folder, `{"plan
 
 If a save fails, try once more, then keep going and say at the end what is not saved. Never say "saved" when it is not. On another day read the record first and go on from what is still open.
 
-- **Istok Studio**: `update_brand` with `mode: "append"` for what grows (`stories`, `customer_voice`, `story`, `audience`, `never`, `words_use`); `tagline`, `about`, `concept` and `offer` are rewritten whole, and what already stands there is changed only with their yes. Serbian and English; "always" and "never" with `set_rules` as `approved`. Quotes stay as said in both. A new brand needs its name, own or client's, and whether a person is its face: ask only what the site does not answer. Connector missing: go on, and say so at the end.
-  Suggest once that they open the brand's page in Studio next to the chat, so they watch it grow. A story that waits for somebody's yes is saved with "čeka dozvolu: [ko]" / "waiting for permission: [who]" at its start.
+- **Istok Studio**: `update_brand` with `mode: "append"` for what grows (`stories`, `customer_voice`, `story`, `audience`, `never`, `words_use`); `tagline`, `about`, `voice`, `concept` and `offer` are written whole, once, at the end (section 7), and what already stands there is changed only with their yes. Serbian and English; "always" and "never" with `set_rules` as `approved`. Quotes stay as said in both. A new brand needs its name, own or client's, and whether a person is its face: ask only what the site does not answer. Connector missing: go on, and say so at the end.
+  Suggest once that they open the brand's page in Studio next to the chat, so they watch it grow. A story that waits for somebody's yes is saved with "čeka dozvolu: [ko]" / "waiting for permission: [who]" at its start. When only a name must stay out, start with "bez imena: [koga]" / "without the name: [whose]", say that the rest may be told, and never write the name itself.
 - **A page of its own beside the chat**, only when they ask for one ("otvori editor za intervju"): `$SKILL/references/editor.md`.
 
 | What came out | Field |
 |---|---|
-| what people really pay for | `about`, `tagline`, `offer` |
+| who they are and what people really pay for | `about`, `tagline`, `offer` |
 | the beginning | `story` |
 | customers, and who it is not for | `audience` |
 | what customers say, word for word | `customer_voice` |
 | events, mistakes, turning points | `stories` |
 | how they work and what they refuse | `concept`, `never`, rules |
 | sentences they always say | `words_use` |
+| how they talk | `voice` |
 | how it looks, where they film | `look`, `space` |
 
 **Only what was said or stands in the source.** No numbers, names, reasons or customers' words of your own. If you offered a guess and they said "da", that is your sentence, not their quote. Speech is transcribed badly at times: ask about a name you are not sure of.
 
 ## 7. Make the material
-Read `$SKILL/references/material.md` first. Every piece stands on one true event and is whole: a stranger understands it, knows why it mattered and how it ended.
+**First close the brand.** Loose notes are not a brand: while these fields are empty, Studio stops every other skill and sends the person back to be asked again. Read the brand (`get_brand`) and write from what is already saved, with nothing new in it:
+- `about` (who they are, 2-3 sentences) and `tagline` (one sentence),
+- `audience`: who comes and for what, from their stories and reviews; only what is known,
+- `voice`: how they really talk, seen in this conversation, with two of their own sentences,
+- `concept`: the one idea behind the stories, in 2-3 sentences, in place of loose notes; what falls out of it goes to `stories` or `notes`, nothing is lost.
+
+A field they had filled before the interview is changed only with their yes. Then call `get_brand_context`: if it still says STOP because of something other than the look, ask that one thing. Show them the tagline and the idea in the final message, so they can correct you.
+
+Then read `$SKILL/references/material.md`. Every piece stands on one true event and is whole: a stranger understands it, knows why it mattered and how it ended.
 
 Then:
 1. Tell them the **three things they did not know were worth telling**, each with what it is good for. This is what they came for.
