@@ -109,7 +109,8 @@ want one: `starter-look`. New covers for a whole feed: `feed-redesign`.
 - **fal or ElevenLabs connected in Claude**, for new visuals: they are what makes a post interesting, so suggest them for
   every post (step 3) and help the person connect. Text, editor and saving cost nothing and work without them.
 
-`E` below is `python3 "$SKILL/scripts/editor.py"`.
+`E` below is this shell function; define it in every command that uses it:
+`E(){ python3 "$SKILL/scripts/editor.py" "$@"; }`
 
 ## The work, in order
 
@@ -129,9 +130,14 @@ Desktop or in Documents: macOS blocks the editor's server there). It has `_brend
 `_brend/` is already there: still do 1, and repeat 2 when the brand has changed in the Studio since.
 
 **From a file** (no Studio, they send a PDF, a picture or fonts):
-`E "<brand folder>" --brand book.pdf Font-Bold.ttf logo.svg --lang sr`. Then look at the pages of the book yourself and
+`E "<brand folder>" --brand book.pdf Font-Bold.ttf logo.svg --lang sr` (one command, all files; ask before you take the
+fonts it calls missing from Google Fonts: `E "<brand folder>" --google-fonts`; it lists the `weights` it got, set `fonts.weight` to the one the book names). The colours and fonts are read out of the
+text, so they are a first guess. Look at the pages of the book yourself (open the PDF with your file reading tool; no such
+way: `sips -s format png` on a Mac shows page 1, else ask for pictures of the pages) and correct `_brend/brand.json`. Then
 write `_brend/book.json`: `{"rules":[{"area":"always|posts|text_on_image|voice","text":{"sr":"","en":""}}],
-"templates":[{"id":"","name":{},"use":{},"needs":{},"layout":{},"format":"4:5"}]}`. Only what the book says.
+"templates":[{"id":"","name":{},"use":{},"needs":{},"layout":{},"format":"4:5","pic":"cover.png","start":{...}}]}`. Only what the book says. `pic` is optional: a picture
+of that template, put into `_brend/templates/`
+(a PDF: your own picture of that page or a crop of it, when you can make one; else leave it out). `start` is explained below; write it here at once.
 No brand book at all: the section "whose brand is this" above.
 
 **Then set the editor to the book, once per brand:**
@@ -140,21 +146,32 @@ No brand book at all: the section "whose brand is this" above.
   below closest to the book's own layouts, and `"handle"` when it is missing. When the book says so also: `fonts.caps`
   true (headlines in capitals), `fonts.weight` (e.g. 800), `"logo_on"` (`false` = no logo, `"end"` = last slide only; a
   post can still say otherwise with `logo`), `"logo_w"` (the logo's width in px on a 1080 px post).
-- **The book gives measures or a pattern? Write them in `brand.json` as `"look"`,** so posts match it to the pixel (px on
+- **The book gives measures or a pattern? Write them in `brand.json` as `"look"`,** so sizes and places follow it (px on
   1080 x 1350; the other formats follow by themselves). Leave out what the book does not say; without `look` the style decides.
-  - `title`, `body`, `kicker`, `small` (handle, slide number) sizes; `gap`, `lh`, `ls`, `top`, `foot` (y of the handle), `arrow`: false
-  - `dots`: true, or `{"<ground>":"<dot colour>"}`; `dot`: [radius, step]. `accent`: `{"<ground>":"<accent on it>"}`
+  - `title`, `body`, `kicker`, `small` (handle, slide number) sizes; `gap`, `lh`, `ls`, `top` (y of the first text),
+    `foot` (y of the handle's line, 43 px high), `arrow`: false; `body_weight` (else 700), `small_weight` (else 700), `body_lh` (else 1.22), `kicker_color`: "ink", `radius` of boxes
+  - `dots`: true, or `{"<ground>":"<dot colour>"}`; `dot`: [radius, step]. `accent`: `{"<ground>":"<accent on it>"}`; the
+    ground of text on a photo is `"#0d0d0d"`, give it a light colour of the brand
+  - `logo_top`: y of a logo that stands above the text; `top` is then free for the text. `margin`: the side margin in px. `ink`: `{"<ground>":"<text colour on it>"}` when the text colour changes with the ground
   - `pic`: with a cut-out: `at` [x, y, w, h] of the picture, `foot`, `title`, `sit`: true = it stands on the bottom edge
+  - `photo`: with a photo (`full`, `top`): `top`, `title`, `valign`, `at` [x, y, w, h] of the photo in mode `top`, `logo_top` = the logo stands on the photo, in white. Left out: the text stands low and the photo stays visible
+  - `deco`: true keeps the style's own shapes. With `look` they are off, because the book does not have them
+  - **Text slides without a picture look half empty when everything hangs from the top.** The book doesn't say where the text stands?
+    Give `list`, `quote`, `compare`, `text` and `end` `"valign":"bottom"`, or alternate; the cover and the number may stay at the top
   - by layout, e.g. `"number":{"title":740,"number":"ink"}`, `"end":{"title":168,"valign":"bottom","logo":"top"}`
   - a template that differs gets the same fields in its `start.box`: `"box":{"title":128,"pic":{"at":[0,0,1080,702],"top":762,"foot":1243}}`
   Then export the book's own examples with the same words and compare them side by side with the book's pictures.
-- `_brend/book.json`: for every id in `templates_without_start` look at its picture in `_brend/templates/` and its
+- **Correct by hand without fear:** `palette`, `handle`, `fonts` and rules or templates you add stay when the brand is
+  imported again, from the Studio or from a new version of the file. `kept_your_corrections` names what was kept (ask whether the
+  new value should win), `changed` what is new, `old_colours_in_look_or_book` colours you still have to correct there by hand.
+  Finished posts keep their old handle and grounds: ask whether to change them too.
+- `_brend/book.json` from the Studio: for every id in `templates_without_start` look at its picture in `_brend/templates/` and its
   `layout`, and add `"start"`: one slide in the form of step 2 that comes closest, with the kind of words it needs and no
   invented facts: `"start":{"layout":"number","ground":"#170A0C","title":"21","body":"..."}`. `img.src` may name a
   catalogue picture. A click on the template in the editor
   adds that slide. A new import keeps it.
 
-The editor draws its own nine styles in the brand's colours and fonts. It does not copy a template's exact coordinates,
+The editor draws its own nine styles in the brand's colours and fonts, and `look` moves sizes and places to the book's. It does not copy a template's exact coordinates,
 patterns or special shapes: say that when the book asks for them, don't claim it is identical.
 
 ### 2. Write the slides
@@ -164,7 +181,7 @@ Single image: one thought, up to 12 words, plus at most one line. Carousel: 5-10
 - **One thought per slide**, best under 25 words, never over 45. Each slide leaves a reason to swipe.
 - Change the layout: a number, a comparison, a list, a quote. Not the same slide eight times.
 - **Last slide:** the turn or the sentence people send to a friend. A concrete reason to send or save, never "follow for more".
-- Mark ONE word or short phrase per title with `*stars*` - it gets the accent colour.
+- Mark ONE word or short phrase per title with `*stars*` - it gets the accent colour. (A star that has to be seen is `\\*` in the JSON.)
 - No invented facts or quotes; numbers have a source. A script made by the script skill is a good start: its beats become slides.
 - Write the `caption` too: first line is a new hook (not slide 1 again), then the story in short, then one real question.
 
@@ -184,6 +201,9 @@ brand has: its characters, product, place, objects, way of drawing. The best vis
      make: all, only the cover, or none. Make only what they said yes to (step 6), then put the pictures on their slides.
 Don't hold up the editor for this: open it with what there is, the new pictures come into it.
 The brand's rules say no generated pictures: skip 2 and 3.
+**Nothing connected and an empty catalogue, but the book shows flat drawings or simple shapes?** Draw 1-3 yourself: SVG, a few
+clean shapes in the brand's colours, transparent ground, one object seen from an unexpected side. Look at each as a picture
+before you use it; if it looks clumsy, leave it out. Add it like any other (`--add`, step 6, without `--request`) and use `cut`.
 
 ### 4. Make the folder and open the editor
 Write `post.json` (see `examples/`) and add it: `E "<brand folder>" --new post.json` (or `-` for stdin). It takes the brand's colours, fonts, style and handle by itself (leave `style`, `palette`, `font` and `handle` out) and prints the post's folder.
@@ -202,12 +222,17 @@ Write `post.json` (see `examples/`) and add it: `E "<brand folder>" --new post.j
 - **style** clean, poster, magazine, collage, grid, retro, film, postcard, bignum.
 - **palette** ajvar, jadran, novine, noc, suma, malina, kajmak, beton, sljiva, espreso, limun, cigla, menta, ponoc, `brand`, or four hex colours [background, text, main, second].
 - **font** inter, bebas, anton, playfair, dmserif, instrument, space, brico, unbounded, fraunces, caveat, archivo, oswald, mono, or `brand`. For Cyrillic text use the ones marked `cyr:1` in `assets/core.js`.
-- **img.mode** full (behind the text), top, card, cut (a cut-out drawing, whole, under the text). Photo files stand in the same folder; a file name from `_brend/slike/` is copied in by `--new`. A drawing on one flat colour (a JPG from the Studio) works as `cut` too: the slide takes that colour and the empty margins go.
+- **img.mode** full (behind the text), top, card, cut (a cut-out drawing, whole, under the text). Put photo files beside your `post.json` before `--new`: it copies them in, also a file named from `_brend/slike/`, and stops when one is missing. `src` is only the file name. A drawing on one flat colour (a JPG from the Studio) works as `cut` too: the slide takes that colour and the empty margins go.
+- optional per slide, only when a slide needs it: `size` {"title":0.8} (times the normal size), `align` {"title":"center"},
+  `color` {"title":"acc"}, `pos` {"title":[0,40]} (moved by px), `extra` [{"t":"text","x":120,"y":900,"s":1}]. For the whole post: `nums` false (no slide numbers), `arrow` false.
 - optional per slide: `idea`, the new visual you suggest for it (step 3); it is never drawn on the slide. `ground`, one of the brand's colours as hex, when the book says which ground stands for what; else `tone` 0 base, 1 colour, 2 dark.
-- **logo** (whole post): nothing = on every slide, `"end"` = last slide only, `false` = none. Follow the book. Where the logo's own colours would disappear, it is drawn in one readable colour.
+- **logo** (whole post): nothing = on every slide, `"end"` = last slide only (a single picture is also the last one), `false` = none. Follow the book. Where the logo's own colours would disappear, it is drawn in one readable colour.
 
 Start from the brand's own template for this kind of post (its `needs` and word limits), and keep to the style of the brand. Check, then open:
-`E "<post folder>" --check` - fix everything it names (too much text, small letters, text near the edge, a letter the font lacks).
+`E "<post folder>" --check` - fix every `FIX` line. A `NOTE` is not an error: it says what makes a post dull (no picture, the same slide over and over); change it, or know why not.
+**Then look at it**, before the person does: `E "<post folder>" --export` also makes `pregled.png`, all slides in one picture. Read that file
+and judge it as someone scrolling: does slide 1 stop you, does something change from slide to slide, is a slide half empty (a bigger
+title, one more thought, a picture), can the photo be seen, is every word whole? Change it and look again until you would post it yourself.
 **Check against the brand book too**, rule by rule: `_brend/book.json` and `get_brand_context`. The command sees only sizes and edges.
 Open the BRAND folder in the browser pane: a `.claude/launch.json` entry (`python3`, args: the script, the brand folder, `--port 8780`; another port for another brand) and preview_start. One entry per brand is enough for all its posts. Without a browser pane run it in the background; it prints the address. They see all posts as on the profile, "New post", and in each post the brand's templates, rules and pictures.
 
@@ -216,10 +241,11 @@ Tell the person three things, no more:
 2. **Brand book** on the right: a click on a template adds a slide, a click on a picture puts it on the slide.
 3. **Sačuvaj slike / Save images** when it is good.
 
-Also there: all styles shown live with their own text, "Levo ili desno / Left or right" (pick the better version seven times), "Iznenadi me / Surprise me", a lock for colours and fonts (locked by itself when a brand is applied), colours from a photo, their own four colours, photo with zoom and drag, slide order, undo.
+Also there: all styles shown live with their own text, "Levo ili desno / Left or right" (pick the better version seven times), "Iznenadi me / Surprise me", a lock for colours and fonts (locked by itself when a brand is applied), colours from a photo, their own four colours, photo with zoom and drag, slide order, undo. On the page with all posts: copy and delete (a deleted post moves to `_obrisano`, nothing is lost).
 
 ### 5. After their changes
-Read `post.json` again before you change anything: it holds their edits. Change only what they ask, then have them reload the page. **Never write the file while they are typing** - the editor saves over it.
+Read `post.json` again before you change anything: it holds their edits. Change only what they ask. The open editor shows your change by
+itself within a few seconds. If they were typing at that moment, it asks them which version to keep, so better tell them before you write.
 
 ### 6. New visuals
 Make a picture only after a yes to it and to its price. The yes comes in chat, or the person asks in the editor under
@@ -232,7 +258,7 @@ Make a picture only after a yes to it and to its price. The yes comes in chat, o
 5. **Look at the picture yourself**: hands, letters, edges of the cut-out, the brand's rules. Then:
    `E "<brand folder>" --add <file or https address> --request <id> --title "<short name>" --by "<service, model>" --cost "<what it cost>" --prompt "<prompt>"`
    The open editor shows it within 3 seconds, framed in green; a click puts it on the slide. It stays in the catalogue for every later post at no new cost.
-   You planned it for a slide: put it there yourself (`img` in `post.json`, by the rules of step 5), remove that slide's `idea`, then `--check`.
+   You planned it for a slide: put it there yourself (`img.src` = the file name `--add` printed, in `post.json`, by the rules of step 5), remove that slide's `idea`, then `--check`.
 
 ### 7. Hand over
 Images come from the button, or `E "<post folder>" --export`: `export/01.png`, `02.png`..., `caption.txt` and `objava.zip`. **Look at every PNG yourself** before you send them: words cut badly, a face under the text, a wrong letter (š đ č ć ž). Then send the files. Never post to Instagram for the person.

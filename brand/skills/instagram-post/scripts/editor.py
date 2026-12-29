@@ -18,7 +18,7 @@ One brand, many posts: a brand folder holds _brend/ (brand.json, book.json with 
 The folder holds post.json (the post), brand.json (optional, see SKILL.md), the pictures and export/.
 Needs only Python 3.9+; PNG export needs Chrome, Edge or Chromium. pypdf reads PDF brand books, Pillow reads pictures.
 """
-import argparse, colorsys, concurrent.futures as cf, http.server, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time
+import argparse, colorsys, contextlib, concurrent.futures as cf, hashlib, http.server, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 import urllib.parse, urllib.request, zipfile
 from pathlib import Path
 
@@ -34,17 +34,45 @@ BUNDLED = ["Inter", "Bebas Neue", "Anton", "Manrope", "Playfair Display", "DM Se
 START = {"lang": "sr", "format": "4:5", "style": "clean", "palette": "jadran", "font": "inter", "handle": "@tvoj.profil", "caption": "",
          "slides": [{"layout": "cover", "kicker": "", "title": "Klikni i napiši naslov", "body": "Zatim izaberi stil levo."}]}
 LIB = "_brend"
+STYLES = ["clean", "poster", "magazine", "collage", "grid", "retro", "film", "postcard", "bignum"]
+LAYOUTS = ["cover", "text", "list", "number", "quote", "compare", "end"]; MODES = ["full", "top", "card", "cut"]
 LOCK = threading.Lock()
 HOLD = {}          # export pages that are still drawing: id -> [event, error]
 
 
 def write_json(p, d):
-    t = p.with_suffix(".tmp"); t.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8"); os.replace(t, p)
+    t = p.with_name(f".{p.name}.{os.getpid()}-{threading.get_ident()}.tmp"); t.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8"); os.replace(t, p)
 
 
 def read_json(p, other):
+    """A missing file is `other`. A broken one stops the work: written over, somebody's settings would be gone."""
     try: return json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError): return other
+    except OSError: return other
+    except ValueError as e: raise RuntimeError(f"{p.name} is broken and was left as it is: {e} ({p})")
+
+
+@contextlib.contextmanager
+def turn(lib):
+    """One writer at a time in the brand's folder, also between two commands started together."""
+    f = lib / ".zauzeto"; end = time.time() + 20
+    while True:
+        try: os.close(os.open(f, os.O_CREAT | os.O_EXCL)); break
+        except FileExistsError:
+            try: old = time.time() - f.stat().st_mtime > 30
+            except OSError: continue
+            if old or time.time() > end: f.unlink(missing_ok=True)
+            time.sleep(.05)
+    try: yield
+    finally: f.unlink(missing_ok=True)
+
+
+def rev(folder):
+    """Changes with every change of the post, whoever made it: the editor, another window or Claude."""
+    h = hashlib.sha1()
+    for p in (folder / "post.json", home(folder) / "brand.json"):
+        try: h.update(p.read_bytes())
+        except OSError: pass
+    return h.hexdigest()[:12]
 
 
 def lib_of(folder):
@@ -60,9 +88,12 @@ def home(folder):
 def load(folder):
     p = folder / "post.json"
     if not p.exists(): write_json(p, START)
-    s = json.loads(p.read_text(encoding="utf-8"))
-    b = home(folder) / "brand.json"
-    s["brand"] = json.loads(b.read_text(encoding="utf-8")) if b.exists() else None
+    s = read_json(p, {}); s.setdefault("format", "4:5")
+    if not isinstance(s.get("slides"), list) or not s["slides"]: raise RuntimeError(f"post.json has no slides ({p})")
+    s["brand"] = read_json(home(folder) / "brand.json", None); lib = lib_of(folder)
+    for x in s["slides"]:                               # a catalogue picture written into post.json by hand comes along
+        im = x.get("img") if isinstance(x, dict) else None; n = Path(str(im.get("src") or "-")).name if isinstance(im, dict) else "-"
+        if lib and not (folder / n).exists() and (lib / "slike" / n).is_file(): shutil.copyfile(lib / "slike" / n, folder / n)
     return s
 
 
@@ -187,7 +218,18 @@ def nearest(name):
     return "Inter"
 
 
-def add_brand(folder, files):
+def take(b, k, v, kept):
+    """A new value from the brand. What was corrected by hand since the last import stays; in a palette colour by colour."""
+    was = (b.setdefault("imported", {})).get(k); now = b.get(k)
+    if now is None or now == v or now == was: b[k] = v
+    elif k == "palette" and was and len(was) == len(now) == len(v):
+        b[k] = [n if n != w else x for n, w, x in zip(now, was, v)]; kept.append(k)
+    else: kept.append(k)
+    b["imported"][k] = v
+
+
+def add_brand(folder, files, kept=None):
+    kept = [] if kept is None else kept
     p = folder / "brand.json"
     b = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"name": "", "colors": [], "files": []}
     names, said = [], {}
@@ -212,26 +254,26 @@ def add_brand(folder, files):
         elif e in IMAGES - {".svg"}: colors = image_colors(f)
         elif e == ".svg": colors = ["#" + h.upper() for h in re.findall(r"#([0-9a-fA-F]{6})\b", f.read_text(errors="ignore"))]
         else: raise RuntimeError(f"cannot read {e or 'this file'}")
-        if colors: b["colors"] = colors[:14]; b["palette"] = roles(colors)
+        if colors: b["colors"] = colors[:14]
+        pal = roles(colors) if colors else None
         for k, h in (said.get("role") or {}).items():
             n = said.get("count", {})          # "text (#0A0A0A" once, against a colour the book repeats: not a role
-            if b.get("palette") and n.get(h, 0) * 3 < n.get(b["palette"][k], 0): continue
-            if b.get("palette") and h not in b["palette"][:k] and (k > 1 or contrast(h, b["palette"][1 - k]) >= 4.5): b["palette"][k] = h
-        if said.get("handle"): b.setdefault("handle", said["handle"])
+            if not pal or n.get(h, 0) * 3 < n.get(pal[k], 0): continue
+            if h not in pal[:k] and (k > 1 or contrast(h, pal[1 - k]) >= 4.5): pal[k] = h
+        if pal: take(b, "palette", pal, kept)
+        if said.get("handle"): take(b, "handle", said["handle"], kept)
         b["source"] = f.name
     told = said.get("font") or {}
     if names or told:
         real = [told[k] for k in ("head", "body") if k in told] or list(dict.fromkeys(filter(None, map(clean_font, names)))); b["fontsFound"] = real[:6]
-        if not b.get("fonts", {}).get("own"):
-            h = nearest(real[0]) if real else "Inter"; d = nearest(real[1]) if len(real) > 1 else h
-            b["fonts"] = {"head": h, "body": d}
-            b["missing"] = [x for x in real[:2] if x.replace(" ", "").lower() not in [y.replace(" ", "").lower() for y in BUNDLED]]
+        if not real: b["fonts"] = b.get("fonts") or {"head": "Inter", "body": "Inter"}
+        elif set_fonts(b): kept.append("fonts")
     write_json(p, b); return b
 
 
 # ---------------------------------------------------------------- the brand from Istok Studio, the picture catalogue
 def slug(t, other="objava"):
-    t = t.lower().translate(str.maketrans({"š": "s", "đ": "dj", "č": "c", "ć": "c", "ž": "z"}))
+    t = t.lower().translate(str.maketrans({"š": "s", "đ": "dj", "č": "c", "ć": "c", "ž": "z", **dict(zip("абвгдезијклмнопрстћуфхцчшђжљњџ", "a b v g d e z i j k l m n o p r s t c u f h c c s dj z lj nj dz".split()))}))
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:48].strip("-") or other
 
 
@@ -248,14 +290,27 @@ def fetch(u):
     return b
 
 
+def usable(b):
+    """A photo from an iPhone (HEIC) becomes a JPG, everything else stays as it is."""
+    if b[4:8] != b"ftyp" or b[8:12] not in (b"heic", b"heix", b"mif1", b"msf1", b"hevc", b"heim", b"heis"): return b
+    with tempfile.TemporaryDirectory() as d:
+        a, o = Path(d) / "a.heic", Path(d) / "a.jpg"; a.write_bytes(b)
+        if shutil.which("sips"): subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "90", str(a), "--out", str(o)], capture_output=True, timeout=60)
+        if not o.exists():
+            try:
+                from PIL import Image; import pillow_heif; pillow_heif.register_heif_opener(); Image.open(a).convert("RGB").save(o, quality=90)
+            except Exception: raise RuntimeError("heic")
+        return o.read_bytes()
+
+
 def kind(b):
     """What the picture really is, whatever its name says."""
-    if b[:8] == b"\x89PNG\r\n\x1a\n": return ".png"
-    if b[:3] == b"\xff\xd8\xff": return ".jpg"
+    if b[:8] == b"\x89PNG\r\n\x1a\n" and b"IEND" in b[-4096:]: return ".png"
+    if b[:3] == b"\xff\xd8\xff" and b"\xff\xd9" in b[-65536:]: return ".jpg"
     if b[:4] == b"RIFF" and b[8:12] == b"WEBP": return ".webp"
     if b[:4] == b"GIF8": return ".gif"
-    if b"<svg" in b[:2000]: return ".svg"
-    raise RuntimeError("this is not a picture (PNG, JPG, WEBP, GIF or SVG)")
+    if re.match(rb"(\xef\xbb\xbf)?\s*(<\?xml.*?\?>|<!--.*?-->|<!DOCTYPE svg.*?>|\s)*<svg[\s>]", b[:20000], re.S): return ".svg"
+    raise RuntimeError("this is not a whole picture (PNG, JPG, WEBP, GIF or SVG)")
 
 
 def put(d, stem, ext, b):
@@ -272,9 +327,11 @@ def catalog(lib):
 
 def add_pic(lib, b, title, **more):
     (lib / "slike").mkdir(parents=True, exist_ok=True)
-    p = put(lib / "slike", slug(title, "slika"), kind(b), b)
-    d = {"file": p.name, "title": title, **{k: v for k, v in more.items() if v}, "at": int(time.time())}
-    write_json(lib / "katalog.json", [x for x in catalog(lib) if x["file"] != p.name] + [d]); return d
+    e = kind(b)
+    with turn(lib):
+        p = put(lib / "slike", slug(title, "slika"), e, b)
+        d = {"file": p.name, "title": title, **{k: v for k, v in more.items() if v}, "at": int(time.time())}
+        write_json(lib / "katalog.json", [x for x in catalog(lib) if x["file"] != p.name] + [d]); return d
 
 
 def requests(lib): return read_json(lib / "zahtevi.json", [])
@@ -306,10 +363,12 @@ def studio(base, src, lang=""):
     b = {**old, "name": d.get("name") or t.get("name") or "", "studio": d.get("id") or "", "page": d.get("page") or "", "files": old.get("files", [])}
     if lang: b["lang"] = lang
     colors, pal = studio_colors(t.get("colors")); b["colors"] = colors[:14]
-    if pal: b["palette"] = pal
+    was = old.get("imported") or {}; kept = []; b["imported"] = {**was}
+    if pal: take(b, "palette", pal, kept)
+    elif "palette" in old and old["palette"] != was.get("palette"): kept.append("palette")
     else: b.pop("palette", None); note.append("no colours in the brand: the person picks a palette")
     ig = json.dumps((t.get("links") or {}), ensure_ascii=False); m = re.search(r"instagram\.com/([A-Za-z0-9_.]+)", ig) or re.search(r'instagram"\s*:\s*"@?([A-Za-z0-9_.]+)"', ig)
-    if m: b["handle"] = "@" + m[1]
+    if m: take(b, "handle", "@" + m[1], kept)
     files = d.get("files") or []; ext = lambda f: Path(str(f.get("name") or "")).suffix.lower(); fontfiles = []
     items = {x.get("id"): x.get("name") for x in t.get("products") or []}
     have = {x.get("src"): x for x in catalog(lib)}; got, bad = 0, []
@@ -332,10 +391,13 @@ def studio(base, src, lang=""):
     if real: b["fontsFound"] = real
     write_json(lib / "brand.json", b)
     if fontfiles: b = add_brand(lib, fontfiles)
-    if real: set_fonts(b); write_json(lib / "brand.json", b)
-    bk, more = book(lib, t, files, load_); bad += more
+    if real:
+        if old.get("fonts"): b["fonts"] = old["fonts"]
+        if set_fonts(b): kept.append("fonts")
+        write_json(lib / "brand.json", b)
+    bk, more = book(lib, t, files, load_, bool(old.get("studio") and not was)); bad += more
     return {"folder": str(base), "brand": b["name"], "rules": len(bk["rules"]), "templates": [x["id"] for x in bk["templates"]], "templates_without_start": [x["id"] for x in bk["templates"] if not x.get("start")], "palette": b.get("palette"), "fonts": b.get("fonts"), "missing_fonts": b.get("missing", []), "logo": b.get("logo"), "logos": logos,
-            "handle": b.get("handle"), "new_pictures": got, "catalogue": len(catalog(lib)), "not_loaded": bad, "note": note}
+            "handle": b.get("handle"), "new_pictures": got, "catalogue": len(catalog(lib)), "not_loaded": bad, **({"kept_your_corrections": kept} if kept else {}), "note": note}
 
 
 def both(v):
@@ -344,9 +406,11 @@ def both(v):
     return {"sr": str(v or "").strip(), "en": str(v or "").strip()}
 
 
-def book(lib, t, files, load_=fetch):
+def book(lib, t, files, load_=fetch, first=False):
     """Rules and post templates of the brand book -> book.json, shown in the editor. `start`, written by Claude, survives a new import."""
-    old = {x.get("id"): x for x in read_json(lib / "book.json", {}).get("templates", [])}; bad = []; pics = {}; rows = t.get("templates")
+    had = read_json(lib / "book.json", {}); old = {x.get("id"): x for x in had.get("templates", [])}
+    if first and had: shutil.copyfile(lib / "book.json", lib / "book.ranije.json"); had = {}      # made before rules carried "from": nothing says which are the person's own
+    bad = []; pics = {}; rows = t.get("templates")
     rows = (rows.get("list") if isinstance(rows, dict) else rows) or []; ids = {str(x.get("id")) for x in rows if isinstance(x, dict)}
     for f in files:
         m = re.match(r"template:(.+)", str(f.get("label") or f.get("tag") or ""))
@@ -354,10 +418,13 @@ def book(lib, t, files, load_=fetch):
         try:
             q = load_(f["url"]); (lib / "templates").mkdir(exist_ok=True); p = lib / "templates" / (slug(m[1]) + kind(q)); p.write_bytes(q); pics[m[1]] = p.name
         except Exception as e: bad.append(f"{f.get('name')}: {e}"); pics[m[1]] = old.get(m[1], {}).get("pic")
-    out = {"rules": [{"area": str(x.get("area") or "always"), "text": both(x.get("rule"))} for x in t.get("rules") or []
+    out = {"rules": [{"area": str(x.get("area") or "always"), "text": both(x.get("rule")), "from": "studio"} for x in t.get("rules") or []
                      if isinstance(x, dict) and x.get("rule") and x.get("status", "approved") == "approved" and x.get("area", "always") in AREAS],
-           "templates": [{"id": str(x.get("id")), "name": both(x.get("name") or x.get("id")), **{k: both(x.get(k)) for k in ("use", "needs", "layout")}, "format": str(x.get("format") or ""),
+           "templates": [{"id": str(x.get("id")), "name": both(x.get("name") or x.get("id")), **{k: both(x.get(k)) for k in ("use", "needs", "layout")}, "format": str(x.get("format") or ""), "from": "studio",
                           "pic": pics.get(str(x.get("id"))), **({"start": old[x["id"]]["start"]} if old.get(x.get("id"), {}).get("start") else {})} for x in rows if isinstance(x, dict) and x.get("id")]}
+    said = {json.dumps(x["text"], sort_keys=True) for x in out["rules"]}; ids = {x["id"] for x in out["templates"]}
+    out["rules"] += [x for x in had.get("rules", []) if x.get("from") != "studio" and json.dumps(both(x.get("text")), sort_keys=True) not in said]      # added by hand
+    out["templates"] += [x for x in had.get("templates", []) if x.get("from") != "studio" and x.get("id") not in ids]
     write_json(lib / "book.json", out); return out, bad
 
 
@@ -369,41 +436,72 @@ def set_fonts(b):
     """Head and body as the brand names them: the person's own file, else a bundled font, else the closest one."""
     key = lambda x: x.replace(" ", "").lower(); own = {key(x["name"]): x["name"] for x in b.get("files", [])}; ours = {key(x): x for x in BUNDLED}
     real = b["fontsFound"]; pick = [own.get(key(x)) or ours.get(key(x)) or nearest(x) for x in real[:2]]
-    b["fonts"] = {**{k: v for k, v in (b.get("fonts") or {}).items() if k in ("caps", "weight")}, "head": pick[0], "body": pick[-1], **({"own": len(own)} if own else {})}
+    f = b.get("fonts") or {}; new = [pick[0], pick[-1]]; was = (b.get("imported") or {}).get("fonts"); mine = bool(was and f.get("head") and [f["head"], f.get("body")] not in (was, new))      # chosen by hand: stays
+    b["fonts"] = {**{k: v for k, v in f.items() if k in ("caps", "weight")}, "head": f["head"] if mine else new[0], "body": f.get("body", f["head"]) if mine else new[1], **({"own": len(own)} if own else {})}
+    b.setdefault("imported", {})["fonts"] = new
     b["missing"] = list(dict.fromkeys(x for x in real[:2] if key(x) not in own and key(x) not in ours))
+    return mine
 
 
 def google_fonts(lib):
     """The brand's missing fonts from Google Fonts (free, open licence), as whole files saved beside brand.json."""
-    b = read_json(lib / "brand.json", {}); got = []
+    b = read_json(lib / "brand.json", {}); got = []; weights = {}
     for name in b.get("missing", []):
-        try: css = fetch("https://fonts.googleapis.com/css?family=" + urllib.parse.quote_plus(name) + ":400,700,800&subset=latin,latin-ext,cyrillic").decode()
+        try: css = fetch("https://fonts.googleapis.com/css?family=" + urllib.parse.quote_plus(name) + ":400,500,600,700,800,900&subset=latin,latin-ext,cyrillic").decode()
         except RuntimeError: continue                    # not a Google font: the person adds the file
         for face_ in re.findall(r"@font-face\s*{(.*?)}", css, re.S):
             w = re.search(r"font-weight:\s*(\d+)", face_); u = re.search(r"url\((https://fonts\.gstatic\.com/[^)]+\.(ttf|otf|woff2?))\)", face_)
             if not w or not u: continue
             f = f"{slug(name)}-{w[1]}.{u[2]}"; (lib / f).write_bytes(fetch(u[1])); got.append(f)
-            b["files"] = [x for x in b.get("files", []) if x["file"] != f] + [{"name": name, "file": f, "w": int(w[1])}]
+            b["files"] = [x for x in b.get("files", []) if x["file"] != f] + [{"name": name, "file": f, "w": int(w[1])}]; weights.setdefault(name, []).append(int(w[1]))
     if b.get("fontsFound"): set_fonts(b)
-    write_json(lib / "brand.json", b); return {"saved": got, "fonts": b.get("fonts"), "missing_fonts": b.get("missing", [])}
+    write_json(lib / "brand.json", b); return {"saved": got, "weights": weights, "fonts": b.get("fonts"), "missing_fonts": b.get("missing", [])}
 
 
 def posts(base):
-    ps = [p.parent for p in base.glob("*/post.json") if p.parent.name[0] not in "._"]
-    return [{"id": p.name, "post": s} for p in sorted(ps, key=lambda p: -(p / "post.json").stat().st_mtime) if (s := read_json(p / "post.json", None)) and s.get("slides")]
+    out = []
+    for p in sorted((p.parent for p in base.glob("*/post.json") if p.parent.name[0] not in "._"), key=lambda p: -(p / "post.json").stat().st_mtime):
+        try: s = load(p); s.pop("brand"); out.append({"id": p.name, "post": s})
+        except RuntimeError as e: out.append({"id": p.name, "bad": str(e)})
+    return out
 
 
-def new_post(base, d):
+def wrong(d):
+    """What the drawing code would silently replace or leave out."""
+    out = []; one = lambda v, l, what: v in l or out.append(f"{what} {v!r} does not exist: use one of {', '.join(l)}")
+    one(d.get("format", "4:5"), list(SIZES), "format"); one(d.get("style", "clean"), STYLES, "style")
+    js = (A / "core.js").read_text(encoding="utf-8"); ids = lambda n: re.findall(r'\bid:"([\w-]+)"', js[js.index(f"const {n}=["):].split("];")[0])
+    if isinstance(d.get("palette"), str): one(d["palette"], ["brand"] + ids("PALETTES"), "palette")
+    if isinstance(d.get("font"), str): one(d["font"], ["brand"] + ids("FONTS"), "font")
+    for i, s in enumerate(d["slides"], 1):
+        if not isinstance(s, dict): out.append(f"slide {i} is not an object"); continue
+        one(s.get("layout", "text"), LAYOUTS, f"slide {i}: layout"); im = s.get("img")
+        if im is not None and not isinstance(im, dict): out.append(f'slide {i}: img must be {{"src": "file.jpg", "mode": "full"}}')
+        elif im and im.get("src"): one(im.get("mode") or "full", MODES, f"slide {i}: img.mode")
+        if any(not isinstance(x, str) for x in s.get("items") or []): out.append(f'slide {i}: every item is a text; in compare "Heading | text"')
+    return out
+
+
+def new_post(base, d, near=None):
+    """near = the folder of the post.json it comes from: its pictures may lie beside it."""
     if not (isinstance(d, dict) and isinstance(d.get("slides"), list) and d["slides"]): raise RuntimeError("the post has no slides")
     b = read_json(base / LIB / "brand.json", {})
     for k, v in (("palette", "brand" if b.get("palette") else None), ("font", "brand" if b.get("fonts") else None), ("style", b.get("style")), ("lang", b.get("lang")), ("logo", b.get("logo_on")), ("handle", b.get("handle"))):
         if (v or (k == "logo" and v is False)) and k not in d: d[k] = v
+    bad = wrong(d)
+    if bad: raise RuntimeError("; ".join(bad))
+    found = {}
+    for i, s in enumerate(d["slides"], 1):
+        src = str((s.get("img") or {}).get("src") or "")
+        if not src: continue
+        f = next((x for x in ([base / LIB / "slike" / Path(src).name] + ([near / src] if near else [])) if x.is_file()), None)
+        if not f: raise RuntimeError(f"slide {i}: there is no picture {src} in {LIB}/slike or beside the post's file")
+        q = usable(f.read_bytes()); n = f.name if f.suffix.lower() not in (".heic", ".heif") else f.stem + ".jpg"      # a photo from an iPhone
+        found[n] = q; s["img"]["src"] = n
     d = {**{k: v for k, v in START.items() if k != "slides"}, "handle": "", **d}; n = slug(d.get("name") or "objava"); p = base / n; k = 2
     while p.exists(): p = base / f"{n}-{k}"; k += 1
     p.mkdir(parents=True)
-    for s in d["slides"]:                               # a catalogue picture named in the post is copied into it
-        f = base / LIB / "slike" / Path(str((s.get("img") or {}).get("src") or "-")).name
-        if f.is_file(): shutil.copyfile(f, p / f.name)
+    for n, q in found.items(): (p / n).write_bytes(q)      # the post stays whole
     write_json(p / "post.json", d); return p
 
 
@@ -453,6 +551,29 @@ def export(folder, port, base=""):
     finally: shutil.rmtree(tmp, ignore_errors=True)
 
 
+def sheet(folder, port):
+    """pregled.png: the whole carousel in one picture, to judge its rhythm. Not part of what is posted."""
+    s = load(folder); n = len(s["slides"]); w, h = SIZES.get(s.get("format"), SIZES["4:5"]); c = min(4, n); rows = -(-n // c); k = .4
+    run_chrome([f"--window-size={int(c * (w * k + 16) + 16)},{int(rows * (h * k + 16) + 16)}", f"--screenshot={folder / 'pregled.png'}"], f"http://127.0.0.1:{port}/render?sheet={c}")
+    return folder / "pregled.png"
+
+
+MEANS = {"overflow": "shorten the text", "words": "over 45 words, split it", "hook": "over 12 words in the first title", "small": "letters under 27 px", "edge": "text too close to the edge",
+         "glyph": "the font has no such letter (č, š, Cyrillic...): another font", "picture": "the picture file is missing or broken", "melts": "the drawing has the colour of its ground: another ground or tone", "overlap": "two texts over each other", "handle": "the profile name is cut", "stars": "a star is drawn as a star: use *word* around one word or phrase", "items": "items are drawn only in the layouts list and compare", "contrast": "text too close to the colour behind it", "empty": "nothing on the slide"}
+
+
+def notes(s):
+    """Not errors: what makes a post dull. For Claude, before the person sees it."""
+    out, sl = [], s["slides"]; pic = [bool(re.search(r'"src": *"[^"]', json.dumps(x.get("img")))) for x in sl]; lay = [x.get("layout", "text") for x in sl]
+    if not any(pic): out.append("no picture in the whole post: plan at least one visual, best on slide 1")
+    elif not pic[0]: out.append("slide 1 has no picture, and it is the one that has to stop the thumb")
+    for i in range(len(sl) - 2):
+        if lay[i] == lay[i + 1] == lay[i + 2]: out.append(f"slides {i + 1}-{i + 3} have the same layout ({lay[i]})"); break
+    for i in range(len(sl) - 3):
+        if any(pic) and not any(pic[i:i + 4]): out.append(f"slides {i + 1}-{i + 4}: four in a row without a picture"); break
+    return out
+
+
 def check(folder, port):
     r = run_chrome(["--dump-dom"], f"http://127.0.0.1:{port}/render?check=1"); m = re.search(r'<pre id="report">(.*?)</pre>', r.stdout, re.S)
     if not m: raise RuntimeError("the check page did not load: " + r.stderr[-300:])
@@ -461,7 +582,7 @@ def check(folder, port):
 
 # ---------------------------------------------------------------- server
 def handler(root):
-    many = (root / LIB).is_dir() and not (root / "post.json").exists()       # a brand with its posts, or one post
+    many = not (root / "post.json").exists() and ((root / LIB).is_dir() or any(root.glob("*/post.json")))       # a brand with its posts, or one post
 
     class H(http.server.BaseHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -470,10 +591,12 @@ def handler(root):
             host = (self.headers.get("Host") or "").split(":")[0]; o = self.headers.get("Origin")
             return host in ("localhost", "127.0.0.1") and (not o or urllib.parse.urlparse(o).netloc == self.headers.get("Host"))
 
-        def send(self, code, body, ct="application/json"):
+        def send(self, code, body, ct="application/json", rev=""):
             b = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
             self.send_response(code); self.send_header("Content-Type", ct); self.send_header("Content-Length", str(len(b)))
-            self.send_header("Cache-Control", "no-store"); self.send_header("X-Content-Type-Options", "nosniff"); self.end_headers(); self.wfile.write(b)
+            self.send_header("Cache-Control", "no-store"); self.send_header("X-Content-Type-Options", "nosniff")
+            if rev: self.send_header("X-Rev", rev)
+            self.end_headers(); self.wfile.write(b)
 
         def file(self, base, rel):
             p = (base / urllib.parse.unquote(rel)).resolve()
@@ -491,18 +614,23 @@ def handler(root):
             return f, "/p/" + m[1], m[2]
 
         def do_GET(self):
+            try: self.get()
+            except (BrokenPipeError, ConnectionResetError): pass
+            except Exception as e: self.send(500, {"error": str(e)})
+
+        def get(self):
             if not self.ours(): return self.send(403, {"error": "no"})
             folder, _, u = self.where()
             if folder is None:
                 if u == "/": return self.file(A, "home.html")
                 if u == "/posts":
-                    with LOCK: return self.send(200, {"brand": read_json(root / LIB / "brand.json", None), "posts": posts(root)})
+                    with LOCK: return self.send(200, {"brand": read_json(root / LIB / "brand.json", None), "posts": posts(root), "deleted": sorted({re.sub(r"-\d{8}-\d{6}(-\d+)?$", "", x.name) for x in (root / "_obrisano").glob("*") if (x / "post.json").is_file()})})
                 if u.startswith("/f/"): return self.file(root / LIB, u[3:])
                 if not u.startswith("/a/") and u not in ("/hold", "/ready"): return self.send(404, {"error": "not found"})
             if u == "/": return self.file(A, "editor.html")
             if u == "/lib":
                 lib = lib_of(folder)
-                with LOCK: return self.send(200, {"has": bool(lib), "many": many, "pics": catalog(lib) if lib else [], "requests": requests(lib) if lib else [], "book": read_json(lib / "book.json", None) if lib else None})
+                with LOCK: return self.send(200, {"has": bool(lib), "many": many, "pics": catalog(lib) if lib else [], "requests": requests(lib) if lib else [], "book": read_json(lib / "book.json", None) if lib else None}, rev=rev(folder))
             if u.startswith("/l/") and lib_of(folder): return self.file(lib_of(folder) / "slike", u[3:])
             if u.startswith("/t/") and lib_of(folder): return self.file(lib_of(folder) / "templates", u[3:])
             if u == "/render": return self.file(A, "render.html")
@@ -514,7 +642,7 @@ def handler(root):
                     h[0].set()
                 return self.send(200, b"", "text/plain")
             if u == "/state":
-                with LOCK: return self.send(200, load(folder))
+                with LOCK: return self.send(200, {**load(folder), "_rev": rev(folder)})
             if u.startswith("/a/"): return self.file(A, u[3:])
             if u.startswith("/f/"): return self.file(folder if (folder / urllib.parse.unquote(u[3:])).is_file() else home(folder), u[3:])
             self.send(404, {"error": "not found"})
@@ -522,13 +650,36 @@ def handler(root):
         def do_POST(self):
             if not self.ours(): return self.send(403, {"error": "no"})
             u = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(u.query); n = int(self.headers.get("Content-Length") or 0)
-            if n > 80_000_000: return self.send(413, {"error": "the file is over 80 MB"})
+            if n > 80_000_000: return self.send(413, {"error": "big"})
             body = self.rfile.read(n); folder, base, path = self.where()
             try:
                 if folder is None:
+                    if path == "/restore" and many:              # the last deleted post of that name comes back
+                        i = str(json.loads(body).get("id") or "-"); t = root / "_obrisano"
+                        with LOCK:
+                            x = max((x for x in t.glob("*") if re.fullmatch(re.escape(i) + r"-\d{8}-\d{6}(-\d+)?", x.name) and (x / "post.json").is_file()), key=lambda x: x.name, default=None)
+                            if not x: return self.send(404, {"error": "not found"})
+                            q, k = root / i, 2
+                            while q.exists(): q = root / f"{i}-{k}"; k += 1
+                            shutil.move(str(x), str(q))
+                        return self.send(200, {"id": q.name})
+                    if path in ("/copy", "/remove") and many:
+                        p = root / str(json.loads(body).get("id") or "-")
+                        if p.parent != root or p.name[0] in "._" or not (p / "post.json").is_file(): return self.send(404, {"error": "not found"})
+                        with LOCK:
+                            if path == "/copy":
+                                q, k = root / f"{p.name}-kopija", 2
+                                while q.exists(): q = root / f"{p.name}-kopija-{k}"; k += 1
+                                shutil.copytree(p, q, ignore=shutil.ignore_patterns("export", ".export-*", "pregled.png"))
+                                d = read_json(q / "post.json", {}); t = re.sub(r"[*\\\n]+", " ", str(d["slides"][0].get("title") or "")).strip()[:60]; d["name"] = f"{d.get('name') or t or p.name} ({'copy' if d.get('lang') == 'en' else 'kopija'})"; write_json(q / "post.json", d)
+                            else:                       # nothing is lost: it moves aside
+                                t = root / "_obrisano"; t.mkdir(exist_ok=True); x = t / f"{p.name}-{time.strftime('%Y%m%d-%H%M%S')}"; k = 2
+                                while x.exists(): x = x.with_name(re.sub(r"(-\d{8}-\d{6}).*", rf"\1-{k}", x.name)); k += 1
+                                shutil.move(str(p), str(x))
+                        return self.send(200, {"ok": 1})
                     if path != "/new": return self.send(404, {"error": "not found"})
                     d = json.loads(body); lang = "en" if d.get("lang") == "en" else "sr"
-                    with LOCK: p = new_post(root, {"lang": lang, "name": str(d.get("name") or "")[:80], "slides": [{"layout": "cover", "kicker": "", "title": "Click and write the title" if lang == "en" else "Klikni i napiši naslov", "body": ""}]})
+                    with LOCK: p = new_post(root, {"lang": lang, "name": str(d.get("name") or "")[:80], "slides": [{"layout": "cover", "kicker": "", "title": "", "body": ""}]})
                     return self.send(200, {"id": p.name})
                 lib = lib_of(folder)
                 if path == "/use" and lib:           # a catalogue picture is copied into the post, so the post stays whole
@@ -545,20 +696,32 @@ def handler(root):
                     return self.send(200, {"ok": 1})
                 if path == "/state":
                     d = json.loads(body); assert isinstance(d, dict) and isinstance(d.get("slides"), list) and d["slides"], "no slides"
-                    b = d.pop("brand", None)
+                    b = d.pop("brand", None); was = d.pop("_rev", None)
                     with LOCK:
+                        if was is not None and was != rev(folder): return self.send(409, {"error": "changed"})
                         write_json(folder / "post.json", d)
                         if b: write_json(home(folder) / "brand.json", b)
+                        return self.send(200, {"ok": 1, "rev": rev(folder)})
+                if path == "/reveal":
+                    p = folder / "export"; p.mkdir(exist_ok=True)
+                    if sys.platform == "win32": os.startfile(p)
+                    else: subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", str(p)], timeout=10)
                     return self.send(200, {"ok": 1})
                 if path == "/upload":
                     name = Path(q["name"][0]).name; e = Path(name).suffix.lower(); what = q.get("kind", ["image"])[0]
+                    if e in (".heic", ".heif"): body = usable(body); e = ".jpg"
                     if e not in (IMAGES if what in ("image", "logo", "lib") else IMAGES | FONTS | {".pdf"}): return self.send(400, {"error": "type"})
                     if what == "lib" and lib:
+                        try: kind(body)
+                        except RuntimeError: return self.send(400, {"error": "picture"})
                         with LOCK: return self.send(200, add_pic(lib, body, Path(name).stem.replace("-", " ").replace("_", " ")[:60], group="Moje slike"))
+                    if what in ("image", "logo") and e != ".svg":
+                        try: e = kind(body)
+                        except RuntimeError: return self.send(400, {"error": "picture"})
                     p = put(folder if what == "image" else home(folder), re.sub(r"[^\w-]+", "-", Path(name).stem).strip("-")[:60] or "slika", e, body)
                     if what != "brand": return self.send(200, {"name": p.name})
                     with LOCK: return self.send(200, {"name": p.name, "brand": add_brand(p.parent, [p])})
-                if path == "/export": return self.send(200, {"files": export(folder, self.server.server_address[1], base)})
+                if path == "/export": return self.send(200, {"files": export(folder, self.server.server_address[1], base), "folder": str(folder / "export")})
             except Exception as ex: return self.send(500, {"error": str(ex)})
             self.send(404, {"error": "not found"})
     return H
@@ -571,15 +734,21 @@ def main():
     ap.add_argument("--studio"); ap.add_argument("--google-fonts", action="store_true"); ap.add_argument("--new"); ap.add_argument("--requests", action="store_true"); ap.add_argument("--add"); ap.add_argument("--lang", choices=("sr", "en"), default="")
     for x in ("title", "group", "request", "by", "cost", "prompt"): ap.add_argument("--" + x, default="")
     a = ap.parse_args()
-    folder = Path(a.folder).expanduser().resolve(); folder.mkdir(parents=True, exist_ok=True); show = lambda d: print(json.dumps(d, ensure_ascii=False, indent=1))
+    folder = Path(a.folder).expanduser().resolve()
+    if not folder.exists() and (a.check or a.export or a.requests or a.google_fonts or not (a.studio or a.brand or a.new or a.add) and not folder.parent.exists()): sys.exit(f"there is no folder {folder}")
+    folder.mkdir(parents=True, exist_ok=True); show = lambda d: print(json.dumps(d, ensure_ascii=False, indent=1))
     if a.studio: return show(studio(folder, Path(a.studio).expanduser(), a.lang))
-    if a.google_fonts: return show(google_fonts(lib_of(folder) or sys.exit("first --studio")))
-    if a.new: return print(new_post(folder, json.loads(sys.stdin.read() if a.new == "-" else Path(a.new).expanduser().read_text(encoding="utf-8"))))
+    if a.google_fonts: return show(google_fonts(lib_of(folder) or sys.exit("there is no brand here yet: first --studio or --brand, on the brand folder")))
+    if a.new:
+        f = None if a.new == "-" else Path(a.new).expanduser().resolve()
+        try: return print(new_post(folder, json.loads(f.read_text(encoding="utf-8") if f else sys.stdin.read()), f.parent if f else None))
+        except (OSError, ValueError, RuntimeError) as e: sys.exit(f"the post was not added: {e}")
     if a.requests: return show(requests(lib_of(folder)) if lib_of(folder) else [])
     if a.add:
         lib = lib_of(folder) or folder / LIB; lib.mkdir(exist_ok=True); asked = next((x for x in requests(lib) if x["id"] == a.request), None)
         if a.request and not asked: sys.exit(f"there is no request {a.request}")
-        b = fetch(a.add) if re.match(r"https?://", a.add) else Path(a.add).expanduser().read_bytes()
+        try: b = usable(fetch(a.add) if re.match(r"https?://", a.add) else Path(a.add).expanduser().read_bytes()); kind(b)
+        except (OSError, RuntimeError) as e: sys.exit(f"the picture was not added: {e}")
         show(add_pic(lib, b, a.title or (asked["text"][:60] if asked else Path(urllib.parse.urlparse(a.add).path).stem), group=a.group or ("Nove slike" if a.by else "Moje slike"), by=a.by, cost=a.cost, prompt=a.prompt, request=a.request))
         if asked: write_json(lib / "zahtevi.json", [x for x in requests(lib) if x["id"] != a.request])
         return
@@ -587,24 +756,39 @@ def main():
         base = folder; folder = home(folder) if (folder / "post.json").exists() else folder / LIB; folder.mkdir(exist_ok=True)
         got = []
         for f in map(lambda x: Path(x).expanduser().resolve(), a.brand):
+            if not f.is_file(): sys.exit(f"there is no file {f}")
             if f.parent != folder: shutil.copyfile(f, folder / f.name)
             got.append(folder / f.name)
-        b = add_brand(folder, got)
+        old = read_json(folder / "brand.json", {}); kept = []; b = add_brand(folder, got, kept)
         if folder.name == LIB: b["name"] = b.get("name") or base.name
         if a.lang: b["lang"] = a.lang
-        write_json(folder / "brand.json", b); return show(b)
+        write_json(folder / "brand.json", b)
+        gone = sorted({h.upper() for h in re.findall(r"#[0-9a-fA-F]{6}\b", json.dumps([b.get("look"), read_json(folder / "book.json", {})]))} - {h.upper() for h in b.get("colors", []) + b.get("palette", []) + ["#FFFFFF", "#000000"]})
+        return show({**{k: v for k, v in b.items() if k != "imported"}, **({"kept_your_corrections": sorted(set(kept))} if kept else {}),
+                     **({"changed": {k: [old[k], b[k]] for k in ("palette", "handle", "fonts", "logo") if k in old and old[k] != b.get(k)}} if old else {}),
+                     **({"old_colours_in_look_or_book": gone} if gone and old else {})})
     batch = a.export or a.check
     if batch and not (folder / "post.json").exists(): sys.exit("give the folder of one post")
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0 if batch else a.port), handler(folder)); port = srv.server_address[1]
+    if batch: load(folder)                                          # a broken post.json is named here, not deep in Chrome
+    try: srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0 if batch else a.port), handler(folder))
+    except OSError: sys.exit(f"port {a.port} is taken: maybe this editor already runs there, else use another --port")
+    port = srv.server_address[1]
     if not batch:
         print(f"editor: http://localhost:{port}", flush=True)
         try: srv.serve_forever()
         except KeyboardInterrupt: return
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     if a.check:
-        rep = check(folder, port); print(json.dumps(rep)); bad = [r for r in rep if r["issues"]]
-        print("OK - every slide fits" if not bad else f"FIX {len(bad)} slide(s): overflow = shorten the text, words = over 45, hook = over 12 words, small = under 27 px, edge = too close to the edge, glyph = the font has no such letter (č, š...): another font file")
-    if a.export: print("\n".join(str(folder / "export" / n) for n in export(folder, port)))
+        rep = check(folder, port); print(json.dumps(rep)); bad = [r for r in rep if r["issues"]]; w = wrong(load(folder))
+        for x in w: print("FIX " + x)
+        for r in bad: print(f"FIX slide {r['slide']}: " + "; ".join(f"{k} = {MEANS.get(k, k)}" for k in r["issues"]))
+        if not bad and not w: print("OK - every slide fits")
+        for x in notes(load(folder)): print("NOTE " + x)
+        for r in rep:
+            for k in r.get("notes", []): print(f"NOTE slide {r['slide']}: " + {"half": "the lower half is empty: bigger title, a picture, one more thought, or look.<layout>.valign bottom", "light": "a light photo goes dark under the text: img.mode top keeps it bright", "tiny": "the picture is small and will be blurred at this size"}[k])
+    if a.export: print("\n".join(str(folder / "export" / n) for n in export(folder, port))); print("the whole post in one picture, for you to look at: " + str(sheet(folder, port)))
 
 
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    try: main()
+    except (RuntimeError, FileNotFoundError, json.JSONDecodeError) as e: sys.exit(f"error: {e}")
