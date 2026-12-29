@@ -145,6 +145,11 @@ in it. Click a text to change it, then save PNGs ready to post. It needs Google 
 Connect fal or ElevenLabs in Claude and it also suggests new visuals for every post and draws them in your brand's
 style: you see the ideas and the price first, and nothing is made without your yes.
 
+Say **"proveri da li je ovo u brendu"** / **"is this on brand"** and send what you or somebody else made: a post,
+a video, a landing page, a caption. Claude measures it against your brand book in Istok Studio, says whether it
+belongs, marks what is wrong on the picture, and gives a ready fix for each thing: the new sentence, the exact
+colour, the exact size. If the whole piece misses the brand, you see a proposal of a new version.
+
 Say **"redizajniraj moj Instagram"** / **"redesign my Instagram feed"** once the
 brand book is there. Claude pulls your last posts, shows what makes the profile a
 mess, proposes 2-3 cover systems on your own posts, redraws every cover and gives you a
