@@ -18,7 +18,7 @@ import json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.expanduser("~/.claude/skills")
 DST = os.path.join(HERE, "video-edit", "skills")
-SKILLS = ["istok", "script", "series-reference", "storyboard", "basic", "plan-editor", "zoom", "subtitle", "title-behind", "music", "chapter-cards", "scrapbook", "illustrated-story", "room-graphics", "akvarel-stil"]
+SKILLS = ["istok", "script", "series-reference", "storyboard", "basic", "plan-editor", "zoom", "subtitle", "title-behind", "music", "chapter-cards", "scrapbook", "illustrated-story", "room-graphics", "akvarel-stil", "3d-grafike"]
 # Files with frames of the paid course / other people: never published
 PRIVATE_FILES = ["odobrene_grafike.jpg"]
 # The personal names live in private_map.py, next to this file and never

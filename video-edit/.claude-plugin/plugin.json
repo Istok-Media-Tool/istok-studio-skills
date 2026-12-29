@@ -1,7 +1,7 @@
 {
   "name": "video-edit",
-  "version": "1.24.0",
-  "description": "Write and edit talking-head reels with Claude Code: script writing, storyboard and shooting plan, cut by script, zoom, captions, B-roll, close-ups, title behind the head, music per section, chapter cards",
+  "version": "1.25.0",
+  "description": "Write and edit talking-head reels with Claude Code: script writing, storyboard and shooting plan, cut by script, zoom, captions, B-roll, close-ups, title behind the head, music per section, chapter cards, 3D graphics in the filmed room",
   "author": {
     "name": "vkasapic"
   },
