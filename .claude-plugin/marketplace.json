@@ -20,7 +20,7 @@
     {
       "name": "brand",
       "source": "./brand",
-      "description": "Build a brand step by step: first its name by a method (namescape, ten bad names, name types, shortlist in context, score table, trademark checks), then its identity, written into Istok Studio; posts and carousels for any brand in a visual editor"
+      "description": "An interview that finds what only this person has, then a brand step by step: first its name by a method (namescape, ten bad names, name types, shortlist in context, score table, trademark checks), then its identity, written into Istok Studio; posts and carousels for any brand in a visual editor"
     }
   ]
 }

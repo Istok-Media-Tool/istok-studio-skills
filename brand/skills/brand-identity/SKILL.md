@@ -61,6 +61,10 @@ nothing is lost if the talk stops. Next time, skip what is already there.
 2. Look at what the person has: site, Instagram, packaging, photos. Look with
    your eyes, at screenshots.
 3. No name yet: run `brand-name` first. The logo and the idea need it.
+   **No real stories yet** (Studio's `stories` is empty, or there is only a site full of general
+   sentences): before any question of your own, start the skill `interview` with the Skill tool,
+   then come back here. A site is not a story; what it leaves out is what you need. Skip it only
+   when they say they don't want to be asked.
 4. Find out the kind of brand, because it decides which photos you ask for:
 
 | Kind | Photos |
@@ -100,6 +104,9 @@ every proposal as before / after. Keep the old identity in `notes` as
 "prethodni identitet".
 
 ## 1. The core
+
+What the `interview` skill saved is your material: the one idea below nearly always comes out of
+a real event, a refusal or a habit. What is already saved is not asked again.
 
 Ask only what is missing: what it sells and for how much, what makes it
 different, where people meet the brand most (shelf, feed, street), 2-3

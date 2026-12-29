@@ -113,6 +113,12 @@ checks on desktop and phone, and publishes on Vercel when you ask.
 /plugin install brand@istok-studio-skills
 ```
 
+Say **"ispitaj me o mom brendu"** / **"interview me about my business"**. Claude first reads your
+site, your Instagram and your reviews, then asks one short question at a time, about things that really
+happened: a job you turned down, a mistake that cost you, what a customer never sees. You type or talk, about
+15 minutes. Every answer is saved in your brand in Istok Studio, and posts, scripts and the identity are made
+from it. The other skills call this interview by themselves whenever they need something only you know.
+
 Say **"smisli ime za moj brend"** / **"find a name for my brand"**. Claude
 first looks at what every competitor in your field is called and shows where
 they all sound the same, writes ten bad names, asks the naming questions, then
