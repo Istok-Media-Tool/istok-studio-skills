@@ -310,38 +310,38 @@ body{margin:0;background:var(--paper);background-image:radial-gradient(var(--dot
 color:var(--ink);font:15px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
 header{padding-block:28px 6px}
-h1{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.04em;font-size:clamp(34px,6vw,56px);line-height:1;margin:0 0 8px}
+h1{font-family:Bangers,sans-serif;font-weight:400;letter-spacing:.04em;font-size:clamp(34px,6vw,56px);line-height:1;margin:0 0 8px}
 .sub{margin:0 0 12px;color:var(--mute);max-width:80ch}
 .legend{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 nav{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:3px solid var(--line);margin-top:14px}
 nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
-nav a{font-family:Bangers,Impact,sans-serif;letter-spacing:.05em;font-size:19px;color:var(--ink);text-decoration:none;
+nav a{font-family:Bangers,sans-serif;letter-spacing:.05em;font-size:19px;color:var(--ink);text-decoration:none;
 padding:3px 12px;border:2.5px solid var(--line);border-radius:6px;background:var(--page);white-space:nowrap}
 nav a:hover{background:var(--cap);color:var(--capink)}
 section.anchor{scroll-margin-top:64px;padding-top:18px}
-h2{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.05em;font-size:30px;margin:6px 0 12px}
+h2{font-family:Bangers,sans-serif;font-weight:400;letter-spacing:.05em;font-size:30px;margin:6px 0 12px}
 .row{background:var(--page);border:3px solid var(--line);box-shadow:6px 6px 0 var(--line);padding:14px;margin:0 0 26px}
-.part{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-family:Bangers,Impact,sans-serif;font-weight:400;
+.part{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-family:Bangers,sans-serif;font-weight:400;
 letter-spacing:.05em;font-size:24px}
 .part span{background:var(--ink);color:var(--page);min-width:38px;height:38px;display:inline-flex;align-items:center;
 justify-content:center;border-radius:50%;font-size:20px}
 .panels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(185px,100%),1fr));gap:16px 12px}
 .panel{margin:0;display:flex;flex-direction:column;min-width:0}
-.partcap{height:30px;margin-bottom:6px;background:var(--cap);color:var(--capink);border:2.5px solid var(--line);font-family:Bangers,Impact,sans-serif;font-size:18px;letter-spacing:.05em;padding:2px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.partcap{height:30px;margin-bottom:6px;background:var(--cap);color:var(--capink);border:2.5px solid var(--line);font-family:Bangers,sans-serif;font-size:18px;letter-spacing:.05em;padding:2px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .partcap b{font-weight:400;margin-right:4px;opacity:.65}.partcap.ghost{visibility:hidden}
 .frame{position:relative;border:3px solid var(--line);aspect-ratio:9/16;overflow:hidden;background:#111}
 .frame img{width:100%;height:100%;object-fit:cover;display:block}
 .cap{position:absolute;top:0;left:0;background:var(--cap);color:var(--capink);border-right:3px solid var(--line);
 border-bottom:3px solid var(--line);padding:2px 9px;font-size:13px;font-variant-numeric:tabular-nums}
-.cap b{font-family:Bangers,Impact,sans-serif;font-weight:400;font-size:19px;letter-spacing:.04em;margin-right:3px}
+.cap b{font-family:Bangers,sans-serif;font-weight:400;font-size:19px;letter-spacing:.04em;margin-right:3px}
 .shot{position:absolute;bottom:8px;left:8px;background:rgba(10,10,10,.78);color:#fff;font-size:12px;font-weight:600;
 padding:2px 8px;border-radius:4px;letter-spacing:.02em}
 .twist .frame{border-color:var(--acc);border-width:4px}
-.burst{position:absolute;top:10px;right:8px;background:var(--acc);color:var(--accink);font-family:Bangers,Impact,sans-serif;
+.burst{position:absolute;top:10px;right:8px;background:var(--acc);color:var(--accink);font-family:Bangers,sans-serif;
 font-size:24px;letter-spacing:.06em;padding:12px 20px;transform:rotate(-8deg);
 clip-path:polygon(50% 0,61% 18%,85% 8%,80% 30%,100% 40%,82% 55%,95% 80%,70% 76%,58% 100%,45% 80%,22% 96%,24% 72%,0 66%,16% 48%,4% 24%,30% 24%)}
 .bubble{position:relative;margin:16px 0 8px;background:var(--bub);color:var(--bubink);border:2.5px solid var(--line);
-border-radius:18px;padding:9px 12px;font-family:"Comic Neue","Comic Sans MS",system-ui,sans-serif;font-weight:700;
+border-radius:18px;padding:9px 12px;font-family:"Comic Neue",system-ui,sans-serif;font-weight:700;
 font-size:13.5px;line-height:1.33}
 .bubble::before,.bubble::after{content:"";position:absolute;left:26px;border:solid transparent}
 .bubble::before{top:-15px;border-width:0 9px 15px 9px;border-bottom-color:var(--line)}
@@ -357,7 +357,7 @@ background:var(--page);color:var(--ink);line-height:1.5}
 .chip.act{border-style:dashed;color:var(--mute)}
 .props{margin:0;font-size:12.5px;color:var(--mute)}
 .box{background:var(--page);border:3px solid var(--line);box-shadow:5px 5px 0 var(--line);margin:0 0 16px;padding:0}
-.box summary{cursor:pointer;list-style:none;padding:12px 16px;font-family:Bangers,Impact,sans-serif;font-size:22px;
+.box summary{cursor:pointer;list-style:none;padding:12px 16px;font-family:Bangers,sans-serif;font-size:22px;
 letter-spacing:.05em;display:flex;align-items:center;gap:10px}
 .box summary::-webkit-details-marker{display:none}
 .box summary::after{content:"+";margin-left:auto;font-size:26px;line-height:1}
@@ -477,7 +477,7 @@ for k, m in enumerate(MASKS): CSS_WATER = CSS_WATER.replace(f"M{k}", m)
 SHOOT_CSS = """
 .frame.noimg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:44px 14px 40px;text-align:center;
 background:var(--page);background-image:repeating-linear-gradient(135deg,transparent 0 11px,rgba(128,120,110,.10) 11px 12px);color:var(--ink)}
-.noimg .big{font-family:Bangers,Caveat,Impact,sans-serif;font-size:30px;letter-spacing:.04em;line-height:1}
+.noimg .big{font-family:Bangers,Caveat,sans-serif;font-size:30px;letter-spacing:.04em;line-height:1}
 .noimg .sm{font-size:13px;color:var(--mute);max-width:24ch}
 .noimg .shot{display:none}
 .th.noimg{display:flex;align-items:center;justify-content:center;aspect-ratio:9/16;background:var(--page);font-size:10px;color:var(--mute)}
@@ -496,7 +496,7 @@ background:var(--page);background-image:repeating-linear-gradient(135deg,transpa
 .setup{background:var(--page);border:3px solid var(--line,transparent);box-shadow:5px 5px 0 var(--line,rgba(90,60,30,.18));padding:14px 16px;min-width:0}
 .sh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .sh h3{margin:0;font-size:17px;line-height:1.25}
-.badge{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--cap,#ebc77f);color:var(--capink,#2e2925);border:2.5px solid var(--line,transparent);font-family:Bangers,Caveat,Impact,sans-serif;font-size:24px;text-decoration:none}
+.badge{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--cap,#ebc77f);color:var(--capink,#2e2925);border:2.5px solid var(--line,transparent);font-family:Bangers,Caveat,sans-serif;font-size:24px;text-decoration:none}
 .badge.sm{width:28px;height:28px;font-size:17px;border-width:2px}
 .time{margin-left:auto;flex:none;font-size:12.5px;font-weight:700;color:var(--mute);white-space:nowrap}
 .thumbs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -510,10 +510,19 @@ background:var(--page);background-image:repeating-linear-gradient(135deg,transpa
 """
 css = (CSS_WATER if a.style == "watercolor" else CSS_COMIC) + SHOOT_CSS + SD.CSS
 if WIDE: css = css.replace("aspect-ratio:9/16", "aspect-ratio:16/9").replace("minmax(min(185px,100%),1fr)", "minmax(min(320px,100%),1fr)").replace(".panels{grid-template-columns:repeat(2,minmax(0,1fr))", ".panels{grid-template-columns:1fr").replace(".panels{grid-template-columns:repeat(4,1fr)!important}", ".panels{grid-template-columns:repeat(2,1fr)!important}").replace(".th{position:relative;display:block;width:58px", ".th{position:relative;display:block;width:110px") + "@page{size:A4 landscape;margin:12mm}"   # print: 2 wide frames a row, landscape
-FONTS = {"comic": "family=Bangers&family=Comic+Neue:wght@400;700",
-         "watercolor": "family=Caveat:wght@400;600;700&family=Fraunces:ital,wght@1,400&family=Kalam:wght@400;700"}
-fonts = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-         f'<link href="https://fonts.googleapis.com/css2?{FONTS[a.style]}&display=swap" rel="stylesheet">')
+# The comic fonts are embedded, so the page looks the same offline, in a preview without network
+# and in every language (Google's web version of Comic Neue has no č, š, ž).
+FONT_DIR = pathlib.Path(__file__).resolve().parent.parent / "assets" / "fonts"
+def face(family, weight, name):
+    data = base64.b64encode((FONT_DIR / name).read_bytes()).decode()
+    return (f"@font-face{{font-family:'{family}';font-weight:{weight};font-display:block;"
+            f"src:url(data:font/woff2;base64,{data}) format('woff2')}}")
+fonts = ("<style>" + face("Bangers", 400, "Bangers-Regular.woff2") + face("Comic Neue", 400, "ComicNeue-Regular.woff2")
+         + face("Comic Neue", 700, "ComicNeue-Bold.woff2") + "</style>")
+if a.style == "watercolor":
+    fonts += ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+              '<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Fraunces:ital,wght@1,400'
+              '&family=Kalam:wght@400;700&display=swap" rel="stylesheet">')
 body = f'''<header class="wrap"><h1>{title}</h1><p class="sub">{sub}</p><div class="legend">{legend}</div></header>
 <nav><div class="wrap">{navh}</div></nav>
 <main class="wrap">

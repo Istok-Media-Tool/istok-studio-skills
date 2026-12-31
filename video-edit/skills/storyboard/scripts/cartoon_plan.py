@@ -17,7 +17,7 @@ from html import escape
 
 INK = "#1d1a17"
 S = 100            # px per metre
-FONT = "Bangers,Impact,sans-serif"
+FONT = "Bangers,sans-serif"
 TXT = "-apple-system,system-ui,sans-serif"
 
 
