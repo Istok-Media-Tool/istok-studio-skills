@@ -353,6 +353,15 @@ the page at desktop and phone width before sending.
 browser pane to the front (`show_pane`, "preview"). No browser pane: `open`
 (Mac) or `start ""` (Windows), so it opens in their browser. Never link the
 .html file in the answer: in the Claude app that link opens the source code.
+
+**When they want a frame changed.** They double-click its picture: the page copies "Change
+frame 16:" (in the page's language) and they paste it in the chat and add their idea. Tell them
+this in one short sentence when you hand the page over. Then: change only that frame, say the
+price before a new picture, save it under a new name (`16_v2.jpg`, so the old one can come back),
+put it into `shots.json`, run `storyboard.py` again, look at the frame and reload the page. A
+picture they send goes in as it is, unless they want it redrawn. When the spoken line changes,
+change it in the script too: the script is the source.
+
 For the phone on the shoot day offer a private claude.ai Artifact
 (`--artifact` writes the page without the html/head/body wrapper). Then say in a few lines: number of
 frames and setups, the time it takes, what to buy / print, what the frames
