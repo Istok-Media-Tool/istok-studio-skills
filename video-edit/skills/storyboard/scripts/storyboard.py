@@ -139,7 +139,9 @@ panels, part_n, cur_part = [], 0, object()
 for i, s in enumerate(spec["shots"], 1):
     p = FR / f"{i:02d}.jpg"
     srcf = FR / f"{i:02d}.src"   # which image the cached frame came from; a new image rebuilds it
-    if s.get("image") and (not p.exists() or not srcf.exists() or srcf.read_text() != s["image"]):
+    loc = src.parent / pathlib.Path(str(s.get("image", ""))).expanduser()
+    newer = not str(s.get("image", "")).startswith("http") and p.exists() and loc.is_file() and loc.stat().st_mtime > p.stat().st_mtime   # same name, new picture
+    if s.get("image") and (not p.exists() or newer or not srcf.exists() or srcf.read_text() != s["image"]):
         srcf.write_text(s["image"])
         im = s["image"]
         raw = urllib.request.urlopen(im).read() if im.startswith("http") else (src.parent / pathlib.Path(im).expanduser()).read_bytes()

@@ -408,8 +408,8 @@ blueprint table ("The proven blueprint") is measured this way.
 ## Rebuilding a page
 
 `storyboard.py` caches every frame in `frames/NN.jpg` next to `shots.json`
-and rebuilds a frame only when its `image` changes (it records the source in
-`frames/NN.src`). After replacing images, run it again; check one frame of
+and rebuilds a frame only when its `image` changes: another path, or a newer file
+under the same name (it records the source in `frames/NN.src`). After replacing images, run it again; check one frame of
 the new page or PDF before sending.
 
 ## Rules
