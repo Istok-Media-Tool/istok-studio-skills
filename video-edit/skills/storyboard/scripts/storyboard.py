@@ -558,34 +558,26 @@ TICK_JS = """<script>
 </script>
 """
 body += TICK_JS
-# Double-click a frame: "Change frame 16: " is copied, the person pastes it in the chat and adds what they want.
-# (A page can't write into the chat box itself.)
-PICK_JS = """<style>.panel .frame{cursor:pointer}
-.picked{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;background:#141210;color:#fff;border-radius:10px;padding:12px 18px;
-font:600 16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center}
-.picked:empty,.pickhint{display:none}@media (hover:hover){.pickhint{display:block;margin:-4px 0 14px;color:var(--mute)}}@media print{.picked,.pickhint{display:none}}</style>
-<div class="picked" role="status"></div><script>
+# Drag a frame into the chat: it drops the text "Change frame 16: " there and the person adds what they want.
+PICK_JS = """<style>.panel .frame{cursor:grab}.panel .frame:active{cursor:grabbing}
+.pickhint{display:none}@media (hover:hover){.pickhint{display:block;margin:-4px 0 14px;color:var(--mute)}}@media print{.pickhint{display:none}}</style>
+<script>
 (function(){
-  var T=__T__,box=document.querySelector(".picked"),tm;
-  function say(t){box.textContent=t;clearTimeout(tm);tm=setTimeout(function(){box.textContent=""},6000)}
+  var T=__T__;
   document.querySelectorAll(".panel .frame").forEach(function(f){
-    var n=parseInt(f.parentNode.id.slice(1),10),t=T.ask.replace("{}",n)+" ";
-    f.title=T.tip;
-    f.addEventListener("dblclick",function(e){
-      e.preventDefault();var g=window.getSelection();if(g)g.removeAllRanges();
-      function ok(){say(T.done.replace("{}",t.trim()))}
-      function old(){var a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();
-        var k=false;try{k=document.execCommand("copy")}catch(x){}a.remove();return k}
-      // first the old way: the browser pane in the Claude app refuses navigator.clipboard
-      function no(){say(T.fail.replace("{}",t.trim()))}
-      if(old())ok();else if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,no);else no()})})
+    var t=T.ask.replace("{}",parseInt(f.parentNode.id.slice(1),10))+" ";
+    f.title=T.tip;f.draggable=true;
+    f.addEventListener("dragstart",function(e){
+      // only the text travels: a chat that gets the picture too would attach it and lose the number
+      var d=e.dataTransfer,i=f.querySelector("img");d.clearData();d.setData("text/plain",t);d.effectAllowed="copy";
+      if(i){var c=document.createElement("canvas");c.width=90;c.height=160;c.getContext("2d").drawImage(i,0,0,90,160);
+        c.style.cssText="position:fixed;left:-500px;top:0";document.body.appendChild(c);d.setDragImage(c,45,80);setTimeout(function(){c.remove()},0)}})})
 })();
 </script>"""
 if not a.artifact:
-    pick = {"ask": tr("Change frame {}:"), "tip": tr("Double-click to change this frame"),
-            "done": tr("Copied: “{}” Paste it in the chat and add what you want."), "fail": tr("Write in the chat: “{}” and what you want.")}
+    pick = {"ask": tr("Change frame {}:"), "tip": tr("Drag into the chat to change this frame")}
     body += PICK_JS.replace("__T__", json.dumps(pick, ensure_ascii=False).replace("<", "\\u003c"))
-    body = body.replace('<div class="row"><div class="panels">', f'<p class="pickhint">{esc(tr("Want a frame to be different? Double-click its picture."))}</p><div class="row"><div class="panels">', 1)
+    body = body.replace('<div class="row"><div class="panels">', f'<p class="pickhint">{esc(tr("Want a frame to be different? Drag its picture into the chat."))}</p><div class="row"><div class="panels">', 1)
 if a.artifact:
     page = head + "\n" + body
 else:

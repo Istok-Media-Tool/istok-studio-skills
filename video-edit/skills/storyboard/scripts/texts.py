@@ -54,8 +54,7 @@ SR = {
  "How to film it: the basics": "Kako se snima: osnove",
  "Cartoon of the setup from above": "Crtež postavke, pogled odozgo", "BACK WALL": "ZADNJI ZID", "WHITE WALL": "BELI ZID", "backlight (optional)": "svetlo iza (po želji)",
  "YOUR HANDS": "TVOJE RUKE", "YOU": "TI", "IPHONE": "IPHONE", "COB LIGHT": "COB SVETLO", "MONITOR": "MONITOR", "into the wall, not at you": "u zid, ne u tebe", "close to you": "blizu tebe",
- "Change frame {}:": "Izmeni na slici {}:", "Double-click to change this frame": "Dupli klik da izmeniš ovu sliku", "Want a frame to be different? Double-click its picture.": "Hoćeš da neka slika bude drugačija? Klikni dvaput na nju.",
- "Copied: “{}” Paste it in the chat and add what you want.": "Kopirano: „{}“ Nalepi u čet i dopiši šta hoćeš.", "Write in the chat: “{}” and what you want.": "Napiši u četu: „{}“ i šta hoćeš.",
+ "Change frame {}:": "Izmeni na slici {}:", "Drag into the chat to change this frame": "Prevuci u čet da izmeniš ovu sliku", "Want a frame to be different? Drag its picture into the chat.": "Hoćeš da neka slika bude drugačija? Prevuci je u čet.",
 }
 SEAT = {"in the armchair": "u fotelji", "on the sofa": "na kauču", "at the table": "za stolom", "at the desk": "za radnim stolom", "standing": "stojeći", "": ""}
 # sentences with a number in them

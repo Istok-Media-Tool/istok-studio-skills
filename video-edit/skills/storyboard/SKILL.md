@@ -354,8 +354,8 @@ browser pane to the front (`show_pane`, "preview"). No browser pane: `open`
 (Mac) or `start ""` (Windows), so it opens in their browser. Never link the
 .html file in the answer: in the Claude app that link opens the source code.
 
-**When they want a frame changed.** They double-click its picture: the page copies "Change
-frame 16:" (in the page's language) and they paste it in the chat and add their idea. Tell them
+**When they want a frame changed.** They drag its picture into the chat: the page drops
+the text "Change frame 16:" there (in the page's language, not the picture) and they add their idea. Tell them
 this in one short sentence when you hand the page over. Then: change only that frame, say the
 price before a new picture, save it under a new name (`16_v2.jpg`, so the old one can come back),
 put it into `shots.json`, run `storyboard.py` again, look at the frame and reload the page. A
