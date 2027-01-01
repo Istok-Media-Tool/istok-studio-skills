@@ -231,13 +231,22 @@ Not only websites - any visual world they want to belong to.
 Find 24-40 candidate images across 3-4 clearly different directions
 (e.g. "emerald + gold quiet luxury", "warm minimal beige", "bold dark
 editorial", "fresh light and green"), then let them choose in the picker:
-- sources, use what this session has: **Pinterest** through an Apify actor
-  (search the Apify store for a Pinterest search scraper, run it with the
-  queries above, take the image URLs); a web search tool (Exa or other) for
+- sources, use what this session has: **Pinterest** through Apify, with the
+  queries above (see "Apify" right below); a web search tool (Exa or other) for
   design galleries and brand sites; and/or **generated mood tiles** with the
   image tool (interior, materials, a page mock in each direction) - always
   possible once an image tool is connected. Never scrape anything that needs
   the person's login.
+- **Apify**, for Pinterest and Instagram, instead of clicking through a browser.
+  *Connected* (this session has Apify tools): search its store for a Pinterest
+  search scraper, take the image URLs; a profile goes through
+  `apify/instagram-scraper`. Check the price on the actor's page, say it first
+  (usually a few cents) and set a charge limit. *Not connected:* recommend it
+  once, in one or two sentences: what it gives them here, that it needs an
+  account of their own and is paid by use, and that they add it in Claude under
+  Settings > Connectors. Don't wait for it and don't repeat it: go on with web
+  search, mood tiles or pictures they send. What you find shows a direction
+  only: never publish it on the site and never send it to an image tool.
 - write `candidates.json` (`[{id, url | path, direction, source, note}]`)
   and open the picker: `python3 $SKILLS/website/scripts/picker.py
   candidates.json --out picks.json --lang sr --history history --title

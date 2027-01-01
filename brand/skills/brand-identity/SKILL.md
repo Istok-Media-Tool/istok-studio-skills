@@ -176,9 +176,22 @@ letters, the symbol, the characters, the names of colours, the regular series.
 
 ## 2. Inspiration
 
-Three sources: pictures the person uploads, their Pinterest board or one pin
-(through Apify, a few cents; without it, through the browser), or your own
-search with words from the core and the customers. Put the pictures on one local
+Three sources: pictures the person uploads, their Pinterest board or one pin, or your
+own search with words from the core and the customers.
+
+**Looking at Pinterest or Instagram goes through Apify**, not by clicking through a
+browser: one search brings dozens of pictures at once.
+- **Connected** (this session has Apify tools): use it. Pinterest: search its store for a
+  Pinterest search scraper; a profile: `apify/instagram-scraper`. Check the price on the
+  actor's page, say it first (usually a few cents) and set a charge limit.
+- **Not connected:** recommend it once, in one or two sentences: what it gives them here,
+  that it needs an account of their own and is paid by use, and that they add it in
+  Claude under Settings > Connectors. Don't wait for it and don't repeat it: if they
+  don't want it now, go on with web search, the browser or pictures they send.
+- What you find shows a direction only. Never publish it and never send it to an image
+  tool as a reference, unless it is the person's own.
+
+Put the pictures on one local
 page where a click means like and a second click means no, then ask **why** for the
 strongest few: colour, letters, light, or nerve. Say it back in one sentence.
 
