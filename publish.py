@@ -61,6 +61,7 @@ def prepare(only=None):
     print("clean - review the diff (git diff --cached), then: publish.py push \"what changed\"")
 
 def push(msg, part):
+    if hit := brand_gate.impact(): sys.exit("the font Impact is forbidden, take it out: " + ", ".join(hit))
     if gone := brand_gate.run(check=True):
         sys.exit("no brand gate in: " + ", ".join(gone) + " - run python3 brand_gate.py")
     pj = os.path.join(HERE, "video-edit", ".claude-plugin", "plugin.json")

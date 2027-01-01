@@ -14,6 +14,7 @@ Each of the four is circled and named.
 """
 import math
 from html import escape
+from texts import tr
 
 INK = "#1d1a17"
 S = 100            # px per metre
@@ -23,10 +24,11 @@ TXT = "-apple-system,system-ui,sans-serif"
 
 def _t(x, y, s, size=14, fill=INK, anchor="middle", font=TXT, w=800, extra=""):
     return (f'<text x="{x:.1f}" y="{y:.1f}" font-family="{font}" font-size="{size}" font-weight="{w}" '
-            f'fill="{fill}" text-anchor="{anchor}" {extra}>{escape(s)}</text>')
+            f'fill="{fill}" text-anchor="{anchor}" {extra}>{escape(tr(s))}</text>')
 
 
 def _pill_size(text, size, sub=None):
+    text, sub = tr(text), sub and tr(sub)
     w = len(text) * size * .52 + 22
     if sub: w = max(w, len(sub) * 7.0 + 20)
     return w, size + 12 + (15 if sub else 0)
@@ -144,7 +146,7 @@ def cartoon(p):
     xlight = cx + side * 1.8 * S
     xmon, ymon = cx + 1.65 * S, ys + 1.35 * S  # monitor: close to you, beside the camera line
     out = [f'<svg viewBox="0 0 {W:.0f} {H:.0f}" xmlns="http://www.w3.org/2000/svg" class="cartoon-plan" role="img" '
-           f'aria-label="Bird\'s-eye cartoon of the setup">', _defs()]
+           f'aria-label="{escape(tr("Cartoon of the setup from above"))}">', _defs()]
     # room
     out.append(f'<rect x="20" y="{top}" width="{RW * S:.0f}" height="{ywall - top:.0f}" fill="url(#parq)" stroke="{INK}" stroke-width="4"/>')
     out.append(f'<rect x="8" y="8" width="{W - 16:.0f}" height="{top - 8}" rx="6" fill="#6b4a33" stroke="{INK}" stroke-width="4"/>')

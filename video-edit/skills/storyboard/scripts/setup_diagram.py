@@ -22,8 +22,9 @@ A setup in shots.json gets "plan" (all keys optional):
    "bts": "bts/A.jpg"}       a behind-the-scenes picture of the setup (path next to shots.json), shown on top
 """
 import html, math
+from texts import tr
 
-esc = lambda x: html.escape(str(x))
+esc = lambda x: html.escape(tr(x))
 INK, MUTE, PAPER = "#2e2925", "#7a6f66", "#fffdf7"
 LIGHT, LIGHT_SOFT, CAM, YOU, WOOD = "#ffcf3f", "rgba(255,207,63,.28)", "#2f6fd6", "#e8a777", "#b98a5e"
 PX = 72  # pixels per metre on the floor plan
@@ -102,7 +103,7 @@ def floor_plan(p):
     def mark(x, y, text):
         nonlocal n
         n += 1; L.append(text); return _mk(x, y, n)
-    o = [f'<svg viewBox="0 0 {W} {H}" class="plan" role="img" aria-label="Floor plan seen from above">', _arrow_defs()]
+    o = [f'<svg viewBox="0 0 {W} {H}" class="plan" role="img" aria-label="{esc("Floor plan seen from above")}">', _arrow_defs()]
     o.append(f'<rect x="8" y="{top_wall}" width="{W-16}" height="{H-top_wall-8}" fill="{PAPER}" stroke="{INK}" stroke-width="2.5"/>')
     o.append(f'<rect x="8" y="{top_wall-12}" width="{W-16}" height="12" fill="url(#hatch)" stroke="{INK}" stroke-width="1.5"/>')
     half = _hfov_half(z)
@@ -200,7 +201,7 @@ def side_top(p):
     W, H = 360, 300
     ty = 230
     py = ty - hgt * 110
-    o = [f'<svg viewBox="0 0 {W} {H}" class="plan" role="img" aria-label="Top-down setup seen from the side">', _arrow_defs()]
+    o = [f'<svg viewBox="0 0 {W} {H}" class="plan" role="img" aria-label="{esc("Top-down setup seen from the side")}">', _arrow_defs()]
     o.append(f'<rect x="8" y="8" width="{W-16}" height="{H-16}" fill="{PAPER}" stroke="{INK}" stroke-width="2.5"/>')
     o.append(f'<rect x="70" y="{ty}" width="200" height="12" fill="{WOOD}" stroke="{INK}" stroke-width="1.8"/>'
              f'<line x1="85" y1="{ty+12}" x2="85" y2="{H-10}" stroke="{INK}" stroke-width="3"/>'
@@ -230,7 +231,7 @@ def phone_screen(p, thumb_b64):
     z = float(p.get("lens", 2))
     W, H = 150, 318
     sx, sy, sw, sh = 14, 18, 122, 217
-    o = [f'<svg viewBox="0 0 {W} {H}" class="phone" role="img" aria-label="iPhone screen, zoom {z:g}x">']
+    o = [f'<svg viewBox="0 0 {W} {H}" class="phone" role="img" aria-label="{esc(f"iPhone screen, zoom {z:g}x")}">']
     o.append(f'<rect x="4" y="4" width="{W-8}" height="{H-8}" rx="22" fill="#1d1d1f" stroke="{INK}" stroke-width="2"/>')
     if thumb_b64:
         o.append(f'<image href="data:image/jpeg;base64,{thumb_b64}" x="{sx}" y="{sy}" width="{sw}" height="{sh}" preserveAspectRatio="xMidYMid slice"/>')
@@ -273,15 +274,15 @@ def setup_visual(p, thumb_b64, bts_b64=""):   # bts_b64 kept for old callers, un
     if p.get("view") in ("front", "insert"):
         from cartoon_plan import cartoon
         return (f'<div class="howto"><div class="howto-row"><figure class="howto-plan howto-cartoon">{cartoon(p)}'
-                f'<figcaption>Seen from above, to scale. Circled: you, the iPhone, the COB light, the monitor.</figcaption></figure>'
-                f'<figure class="howto-phone">{phone_screen(p, thumb_b64)}<figcaption>What you see on the iPhone</figcaption></figure></div>'
+                f'<figcaption>{esc("Seen from above, to scale. Circled: you, the iPhone, the COB light, the monitor.")}</figcaption></figure>'
+                f'<figure class="howto-phone">{phone_screen(p, thumb_b64)}<figcaption>{esc("What you see on the iPhone")}</figcaption></figure></div>'
                 f'<div class="pchips">{ch}</div>{f"<ul class=howto-notes>{notes}</ul>" if notes else ""}</div>')
     svg, legend = floor_plan(p)
     leg = "".join(f'<li><span class="mk">{i}</span>{esc(t)}</li>' for i, t in enumerate(legend, 1))
     cap = "Seen from the side" if p.get("view") == "top" else "Seen from above · drawn to scale"
     return (f'<div class="howto"><div class="howto-row"><figure class="howto-plan">{svg}'
-            f'<figcaption>{cap}</figcaption></figure>'
-            f'<figure class="howto-phone">{phone_screen(p, thumb_b64)}<figcaption>What you see on the iPhone</figcaption></figure></div>'
+            f'<figcaption>{esc(cap)}</figcaption></figure>'
+            f'<figure class="howto-phone">{phone_screen(p, thumb_b64)}<figcaption>{esc("What you see on the iPhone")}</figcaption></figure></div>'
             f'<ol class="legend-plan">{leg}</ol>'
             f'<div class="pchips">{ch}</div>{f"<ul class=howto-notes>{notes}</ul>" if notes else ""}</div>')
 
@@ -394,7 +395,7 @@ BASICS = [
 def basics_html():
     cards = "".join(f'<article class="basic"><div class="basic-fig">{fn()}</div><h4>{esc(t)}</h4>'
                     f'<ul>{"".join(f"<li>{esc(x)}</li>" for x in items)}</ul></article>' for t, fn, items in BASICS)
-    return (f'<details class="box basics" open><summary>How to film it: the basics<span class="cnt">{len(BASICS)}</span></summary>'
+    return (f'<details class="box basics" open><summary>{esc("How to film it: the basics")}<span class="cnt">{len(BASICS)}</span></summary>'
             f'<div class="basics-grid">{cards}</div></details>')
 
 

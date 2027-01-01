@@ -7,10 +7,13 @@ shots.json:
 {
   "title": "Barbie was Lilli: storyboard",
   "page_title": "Barbie Was Lilli",            (optional; short <title>, 2-4 words)
-  "subtitle": "12 frames · ~99 s",          (optional; English)
+  "subtitle": "12 frames · ~99 s",          (optional)
   "aspect": "16:9",                         (optional; 16:9 lesson frames: no crop, wide panels)
-  "labels": {"storyboard": "Strip, 12 frames"},   (optional; the page is always in English,
-             the defaults are English - only rename a tab or box if needed)
+  "lang": "sr",                             (the language of the script; EVERY text on the page is in it.
+             sr and en are built in; without "lang" it is guessed from the spoken lines)
+  "translations": {"Needs": "Serve", ...},  (any other language: the page's own words; run once
+             without it and the script prints the list to translate)
+  "labels": {"storyboard": "Strip, 12 frames"},   (optional; rename a tab or box)
   "shots": [
     {"part": "Hook", "t": "0:00", "shot": "ECU - hand", "what": "Barbie slides out of the tube",
      "line": "Before Barbie was a toy ...", "hooks": "W: hook · V: doll from tube",
@@ -68,6 +71,8 @@ import json, base64, urllib.request, pathlib, html, argparse, re
 import numpy as np, cv2, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import setup_diagram as SD
+import texts
+from texts import tr
 
 ap = argparse.ArgumentParser()
 ap.add_argument("shots")
@@ -83,11 +88,15 @@ spec = json.load(open(src, encoding="utf-8"))
 FR = src.parent / "frames"; FR.mkdir(exist_ok=True)
 out = pathlib.Path(a.out) if a.out else src.parent / "storyboard.html"
 L = spec.get("labels", {})
+LANG = spec.get("lang") or texts.guess(" ".join(str(x.get("line") or x.get("talk") or "") for x in spec["shots"]))
+if not LANG: sys.exit('Say the language of the script in shots.json: "lang": "it" (and write every text on the page in it)')
+texts.set_lang(LANG, spec.get("translations"))
 WIDE = spec.get("aspect") == "16:9"   # 16:9 lesson frames instead of 9:16 reel frames
-needs = L.get("needs", "Needs")
+needs = L.get("needs", tr("Needs"))
 esc = lambda x: html.escape(str(x))
 
 TAGL = {"W": "W", "T": "TWIST", "V": "V", "PROOF": "PROOF", "ON SCREEN": "ON SCREEN", "G": "GRAPHIC"}
+TAGL = {k: tr(v) for k, v in TAGL.items()}
 TAGL.update(L.get("tags", {}))
 TAG = {"W": ("w", TAGL["W"]), "T": ("tw", TAGL["T"]), "V": ("v", TAGL["V"]),
        "PROOF": ("v", TAGL["PROOF"]), "PR": ("v", TAGL["PROOF"]),
@@ -198,7 +207,7 @@ def shoot_html(sh):
     dayh = f'<ol class="day">{day}</ol>' if day else ""
     basics = SD.basics_html() if sh.get("basics", any(st.get("plan") for st in sh.get("setups", []))) else ""
     return (f'<p class="intro">{esc(sh.get("intro", ""))}</p>{basics}{dayh}<div class="setups">{"".join(cards)}</div>'
-            f'<div class="cols">{lst("post", L.get("post", "In the edit, not filmed"))}{lst("check", L.get("check", "Before the shoot"), True)}</div>')
+            f'<div class="cols">{lst("post", L.get("post", tr("In the edit, not filmed")))}{lst("check", L.get("check", tr("Before the shoot")), True)}</div>')
 
 shoot = shoot_html(spec.get("shoot"))
 
@@ -228,7 +237,7 @@ def scenario_html(path):
         cls = "dir" if re.fullmatch(r"\s*(\[[^\]]*\]\s*)+", raw) else "say"
         lines.append(f'<p class="{cls}">{h}</p>')
     nb = "".join(f"<li>{n}</li>" for n in notes)
-    return (f'<details class="box scen" open><summary>{esc(L.get("scenario", "Scenario"))}</summary>'
+    return (f'<details class="box scen" open><summary>{esc(L.get("scenario", tr("Scenario")))}</summary>'
             f'<ul class="notes">{nb}</ul>{"".join(lines)}</details>')
 
 before, after = boxes("sections_before"), boxes("sections_after")
@@ -255,23 +264,23 @@ def lifts_svg(path):
         g.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{Y(0):.1f}" y2="{Y(L_["m"]):.1f}" stroke="{c}" stroke-width="3" '
                  f'stroke-linecap="round" opacity=".85"><title>{tip}</title></line>')
     g.append(f'<line x1="{PL}" x2="{W-PR}" y1="{Y(skip):.1f}" y2="{Y(skip):.1f}" stroke="#ff4d4d" stroke-width="2" stroke-dasharray="6 5"/>')
-    g.append(f'<text x="{W-PR-4}" y="{Y(skip)-6:.1f}" fill="#ff6b6b" font-size="12" text-anchor="end">skip line {skip}</text>')
+    g.append(f'<text x="{W-PR-4}" y="{Y(skip)-6:.1f}" fill="#ff6b6b" font-size="12" text-anchor="end">{esc(tr(f"skip line {skip}"))}</text>')
     pts = " ".join(f"{X(t):.1f},{Y(v):.1f}" for t, v in d["curve"])
     g.append(f'<polyline points="{pts}" fill="none" stroke="#e8e8ea" stroke-width="2.4" stroke-linejoin="round"/>')
     lt, lv = min(d["curve"], key=lambda c: c[1])
     g.append(f'<circle cx="{X(lt):.1f}" cy="{Y(lv):.1f}" r="5" fill="#ff4d4d"/>'
-             f'<text x="{X(lt):.1f}" y="{Y(lv)-10:.1f}" fill="#ff8a8a" font-size="12" text-anchor="middle">lowest {lv:.2f}</text>')
+             f'<text x="{X(lt):.1f}" y="{Y(lv)-10:.1f}" fill="#ff8a8a" font-size="12" text-anchor="middle">{esc(tr(f"lowest {lv:.2f}"))}</text>')
     for v in (0, .5, 1):
         g.append(f'<text x="{PL-6}" y="{Y(v)+4:.1f}" fill="#8a8f98" font-size="11" text-anchor="end">{v:g}</text>')
     lf = d["lifts"]; big = [x for x in lf if x["m"] >= .5]
     n = {k: sum(x["type"] == k for x in lf) for k in col}
     stats = (f'{len(lf)} lifts ({n["story"]} story · {n["visual"]} visual · {n["both"]} both) · '
              f'a big lift every {dur/max(1,len(big)):.1f} s · lowest attention {lv:.2f}')
-    key = "".join(f'<span><i style="background:{c}"></i>{esc(k)}</span>' for k, c in col.items())
-    return (f'<div class="liftbox"><div class="lifthead"><b>{esc(L.get("lifts", "Planned attention"))}</b>'
-            f'<span class="liftkey">{key}<span><i style="background:#ff4d4d"></i>skip line</span></span></div>'
-            f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="attention curve">{"".join(g)}</svg>'
-            f'<div class="liftstats">{esc(stats)}</div></div>')
+    key = "".join(f'<span><i style="background:{c}"></i>{esc(tr(k))}</span>' for k, c in col.items())
+    return (f'<div class="liftbox"><div class="lifthead"><b>{esc(L.get("lifts", tr("Planned attention")))}</b>'
+            f'<span class="liftkey">{key}<span><i style="background:#ff4d4d"></i>{esc(tr("skip line"))}</span></span></div>'
+            f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{esc(tr("attention curve"))}">{"".join(g)}</svg>'
+            f'<div class="liftstats">{esc(tr(stats))}</div></div>')
 
 lp = a.lifts or (str(pathlib.Path(a.scenario).with_suffix(".lifts.json")) if a.scenario else None)
 lifts = lifts_svg(lp) if lp and pathlib.Path(lp).exists() else ""
@@ -280,11 +289,11 @@ ptitle = esc(spec.get("page_title", spec.get("title", "Storyboard")))
 sub = esc(spec.get("subtitle", ""))
 legend = "".join(f'<span class="chip {c}"><b>{esc(l)}</b></span>' for c, l in
                  [("w", TAGL["W"]), ("v", TAGL["V"]), ("tw", TAGL["T"]), ("sc", TAGL["ON SCREEN"])])
-nav = [("strip", L.get("storyboard", "Storyboard"))]
-if shoot: nav.append(("shoot", L.get("shoot", "Shoot plan")))
-if scen: nav.append(("scenario", L.get("scenario", "Scenario")))
-if before: nav.append(("lists", L.get("lists", "Lists")))
-if after: nav.append(("prep", L.get("prep", "Prep")))
+nav = [("strip", L.get("storyboard", tr("Storyboard")))]
+if shoot: nav.append(("shoot", L.get("shoot", tr("Shoot plan"))))
+if scen: nav.append(("scenario", L.get("scenario", tr("Scenario"))))
+if before: nav.append(("lists", L.get("lists", tr("Lists"))))
+if after: nav.append(("prep", L.get("prep", tr("Prep"))))
 navh = "".join(f'<a href="#{k}">{esc(v)}</a>' for k, v in nav)
 
 CSS_COMIC = '''
@@ -526,11 +535,11 @@ if a.style == "watercolor":
 body = f'''<header class="wrap"><h1>{title}</h1><p class="sub">{sub}</p><div class="legend">{legend}</div></header>
 <nav><div class="wrap">{navh}</div></nav>
 <main class="wrap">
-<section class="anchor" id="strip"><h2>{esc(L.get("storyboard", "Storyboard"))}</h2>{strip}{lifts}</section>
-{f'<section class="anchor" id="shoot"><h2>{esc(L.get("shoot", "Shoot plan"))}</h2>{shoot}</section>' if shoot else ""}
+<section class="anchor" id="strip"><h2>{esc(L.get("storyboard", tr("Storyboard")))}</h2>{strip}{lifts}</section>
+{f'<section class="anchor" id="shoot"><h2>{esc(L.get("shoot", tr("Shoot plan")))}</h2>{shoot}</section>' if shoot else ""}
 {f'<section class="anchor" id="scenario">{scen}</section>' if scen else ""}
-{f'<section class="anchor" id="lists"><h2>{esc(L.get("lists", "Lists"))}</h2><div class="cols">{before}</div></section>' if before else ""}
-{f'<section class="anchor" id="prep"><h2>{esc(L.get("prep", "Prep"))}</h2><div class="cols">{after}</div></section>' if after else ""}
+{f'<section class="anchor" id="lists"><h2>{esc(L.get("lists", tr("Lists")))}</h2><div class="cols">{before}</div></section>' if before else ""}
+{f'<section class="anchor" id="prep"><h2>{esc(L.get("prep", tr("Prep")))}</h2><div class="cols">{after}</div></section>' if after else ""}
 </main><footer></footer>'''
 head = (f'<title>{ptitle}</title><meta name="claude:viewport-fit-sides" content="cover">'
         f'{fonts}<style>{css}</style>')
@@ -550,7 +559,12 @@ body += TICK_JS
 if a.artifact:
     page = head + "\n" + body
 else:
-    page = (f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" '
+    page = (f'<!doctype html><html lang="{LANG}"><head><meta charset="utf-8"><meta name="viewport" '
             f'content="width=device-width,initial-scale=1,viewport-fit=cover">{head}</head><body>{body}</body></html>')
 out.write_text(page, encoding="utf-8")
-print(f"{out} ({len(page)//1024} KB, {len(spec['shots'])} frames)")
+print(f"{out} ({len(page)//1024} KB, {len(spec['shots'])} frames, language: {LANG})")
+if texts.MISSING:
+    print('NOT TRANSLATED YET - add these to "translations" in shots.json and run again:')
+    print(json.dumps({k: "" for k in texts.MISSING}, ensure_ascii=False, indent=1))
+if not a.artifact:
+    print(f"Open it for the person as a page (browser pane: {pathlib.Path(out).resolve().as_uri()}). Don't link the .html file: that shows its code.")
