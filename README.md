@@ -29,13 +29,16 @@ By hand:
 
 Then ask Claude: **"Check my setup for the video-edit skills."**
 
-### Turn on auto-update (once)
+### New versions arrive by themselves
 
-1. In Claude Code type `/plugin`
-2. Marketplaces → `istok-studio-skills` → **Enable auto-update**
+The easy way above turns on automatic updates. Installed by hand, or a while ago? Paste this to Claude Code once:
 
-New versions then download when Claude Code starts. To update by hand:
-`/plugin marketplace update istok-studio-skills`
+```
+Turn on automatic updates for the Istok Studio skills, following step 2 of https://github.com/Istok-Media-Tool/istok-studio-skills/blob/main/INSTALL.md
+```
+
+Claude Code then checks for a new version a few minutes after you start working. The new version is used the next
+time you open Claude. To update right away: `/plugin marketplace update istok-studio-skills`
 
 ## What you need
 

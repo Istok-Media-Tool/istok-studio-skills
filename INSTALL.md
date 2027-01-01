@@ -37,6 +37,28 @@ won't work, that it is risky or that they need another computer.
    "$C" plugin list
    ```
 
+   Then turn on automatic updates, so new versions arrive by themselves. This adds one line to the member's own
+   Claude settings and keeps everything else in them:
+
+   ```bash
+   /usr/bin/python3 - <<'PY'
+   import json, os, pathlib, shutil
+   p = pathlib.Path(os.path.expanduser("~/.claude/settings.json"))
+   s = json.loads(p.read_text(encoding="utf-8")) if p.exists() and p.read_text(encoding="utf-8").strip() else {}
+   m = s.setdefault("extraKnownMarketplaces", {}).setdefault("istok-studio-skills", {})
+   m.setdefault("source", {"source": "github", "repo": "Istok-Media-Tool/istok-studio-skills"})
+   if m.get("autoUpdate") is not True:
+       m["autoUpdate"] = True
+       p.parent.mkdir(parents=True, exist_ok=True)
+       if p.exists(): shutil.copy(p, p.with_name("settings.json.before-istok-studio"))
+       p.write_text(json.dumps(s, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+   print("automatic updates: on")
+   PY
+   ```
+
+   If it stops with an error, the settings file is not valid JSON: don't overwrite it, say so and go on. Include
+   the automatic updates in the two sentences you say before you start.
+
    If no `claude` is found, the member does it by hand: `+` next to the message box, Add plugins, add the
    marketplace `Istok-Media-Tool/istok-studio-skills`, install all the plugins in it and choose User.
 
@@ -83,7 +105,8 @@ Macs, and the result is the same.
 ## Windows
 
 Video editing runs on a Mac for now. Install the skills: step 2 with the `claude` program on this computer, or
-by hand as described there. Say plainly that scripts, websites and brand work, and video editing does not yet.
+by hand as described there. For automatic updates, set `"autoUpdate": true` next to `"source"` under
+`extraKnownMarketplaces` > `istok-studio-skills` in `%USERPROFILE%\.claude\settings.json` and keep the rest of the file. Say plainly that scripts, websites and brand work, and video editing does not yet.
 
 ## At the end
 
