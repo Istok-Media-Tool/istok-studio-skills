@@ -12,25 +12,22 @@ Writes {"W", "H", "fps", "pts": [{"t", "face": [cx, top, w, chin] | null,
 
 Smoothing (median of 5, then mean of 3) never crosses a join of the cut list
 (--joins, one time per line): at a zoom change the anchor jumps with the
-picture instead of sliding. Needs macOS (Apple Vision, swiftc).
+picture instead of sliding. Apple Vision on a Mac, look.py (basic skill) on a PC.
 """
 import argparse
 import json
 import os
 import statistics as st
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "basic" / "scripts"))
+from host import look_cmd  # noqa: E402
 SWIFT = HERE / "anchors.swift"
 BIN = Path(os.path.expanduser("~/.cache/video-edit/anchors_bin"))
-
-
-def build():
-    if not BIN.exists() or BIN.stat().st_mtime < SWIFT.stat().st_mtime:
-        BIN.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["swiftc", "-O", str(SWIFT), "-o", str(BIN)], check=True)
 
 
 def probe(v):
@@ -47,7 +44,6 @@ def main():
     ap.add_argument("--every", type=int, default=2, help="look at every Nth frame (default 2)")
     ap.add_argument("--joins", help="cut-list joins, one time (s) per line")
     a = ap.parse_args()
-    build()
     W, H, fps = probe(a.video)
     joins = [float(l) for l in open(a.joins) if l.strip()] if a.joins else []
     piece = lambda t: sum(1 for j in joins if j <= t + 1e-6)
@@ -55,7 +51,7 @@ def main():
         subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", a.video, "-vf",
                         f"select='not(mod(n,{a.every}))',scale=540:-2", "-fps_mode", "passthrough",
                         f"{d}/f%07d.jpg"], check=True)
-        lines = subprocess.run([str(BIN), d], capture_output=True, text=True, check=True).stdout.splitlines()
+        lines = subprocess.run([*look_cmd(SWIFT, BIN, "anchors"), d], capture_output=True, encoding="utf-8", check=True).stdout.splitlines()
     raw = []
     for l in lines:
         p = l.split()

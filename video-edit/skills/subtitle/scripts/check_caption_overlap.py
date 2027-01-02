@@ -7,7 +7,7 @@ UNDER a caption. This one can. For every Dialogue event of an .ass file it:
   1. renders the card alone with the burn's libass/fonts and measures its box
      (box, outline and shadow included);
   2. takes frames of the video under that card (every --step s, start to end)
-     and finds faces and hands with Apple Vision;
+     and finds faces and hands (Apple Vision, on a PC look.py);
   3. reports every card that touches a head (face box widened to hair above
      and chin/beard below, plus --air px) - faces in photos and B-roll count;
      hands count when the frame has no face (a close-up / insert, where the
@@ -49,7 +49,10 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 SWIFT = HERE / "vision_look.swift"
 BIN = Path.home() / ".cache" / "claude-skills" / "vision_look"
-FFMPEG_FULL = next((p for p in ("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg", "/usr/local/opt/ffmpeg-full/bin/ffmpeg") if os.path.exists(p)), "ffmpeg")  # keg-only, has libass
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "basic" / "scripts"))
+from host import FFMPEG as FFMPEG_FULL, fix_cv2, look_cmd, subtitles  # noqa: E402
+
+fix_cv2()
 
 
 def ts(x):
@@ -60,13 +63,6 @@ def ts(x):
 def fmt(t):
     cs = int(round(t * 100))
     return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
-
-
-def vision_bin():
-    if not BIN.exists() or BIN.stat().st_mtime < SWIFT.stat().st_mtime:
-        BIN.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["swiftc", "-O", str(SWIFT), "-o", str(BIN)], check=True)
-    return str(BIN)
 
 
 def parse_ass(path):
@@ -106,7 +102,7 @@ def card_boxes(ass_path, events, W, H, ffmpeg):
     tmp.close()
     raw = subprocess.run([ffmpeg, "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i",
                           f"color=c=0x808080:s={W}x{H}:d={len(events) * 0.04 + 0.04:.3f}:r=25",
-                          "-vf", f"subtitles={tmp.name}:fontsdir={os.path.expanduser('~/Library/Fonts')}",
+                          "-vf", subtitles(tmp.name),
                           "-frames:v", str(len(events)), "-f", "rawvideo", "-pix_fmt", "gray", "-"],
                          capture_output=True, check=True).stdout
     os.unlink(tmp.name)
@@ -151,13 +147,12 @@ def obstacles(video, events, step, hands, W, H, ffmpeg):
     dec.kill()
     idx = [n for n in idx if n not in need]
     files = sorted(Path(d).glob("f*.png"))
-    out = subprocess.run([vision_bin()], input="\n".join(map(str, files)), capture_output=True,
-                         text=True, check=True).stdout
+    out = subprocess.run(look_cmd(SWIFT, BIN, "boxes"), input="\n".join(map(str, files)), capture_output=True,
+                         encoding="utf-8", check=True).stdout
     res = {i: [] for i in range(len(events))}
     found = {}
-    for line in out.splitlines():
-        a = line.split()
-        found[a[0]] = a[1:]
+    for f, line in zip(files, out.splitlines()):   # one line per picture, in order; the path may have spaces
+        found[str(f)] = line[len(str(f)):].split()
     for n, f in zip(idx, files):
         a = found.get(str(f), [])
         items = [(a[j], *[int(v) * 2 for v in a[j + 1:j + 5]]) for j in range(0, len(a), 5)]

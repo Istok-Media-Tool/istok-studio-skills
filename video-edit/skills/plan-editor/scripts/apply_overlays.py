@@ -62,6 +62,10 @@ from venc import venc  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "zoom", "scripts"))
 from build_zoom_selections import norm  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "basic" / "scripts"))
+from host import fix_cv2, look_cmd  # noqa: E402
+
+fix_cv2()
 VISION_SWIFT = Path(__file__).resolve().parents[2] / "subtitle" / "scripts" / "vision_look.swift"
 VISION_BIN = Path.home() / ".cache/claude-skills/vision_look"
 
@@ -96,10 +100,7 @@ def find_phrase(words, phrase, after=0.0):
 
 
 def vision():
-    if not VISION_BIN.exists() or VISION_BIN.stat().st_mtime < VISION_SWIFT.stat().st_mtime:
-        VISION_BIN.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["swiftc", "-O", str(VISION_SWIFT), "-o", str(VISION_BIN)], check=True)
-    return str(VISION_BIN)
+    return look_cmd(VISION_SWIFT, VISION_BIN, "boxes")
 
 
 def frames_of(path, t0, dur, transpose, W, H, fps):
@@ -235,9 +236,9 @@ def main():
                             "-frames:v", "1", str(f)], check=True)
             imgs.append(str(f))
         xs, tops = [], []
-        for line in subprocess.run([vision()] + imgs, capture_output=True, text=True).stdout.splitlines():
-            p = line.split()
-            fs = [p[j + 1:j + 5] for j in range(1, len(p), 5) if p[j] == "F"]
+        for f, line in zip(imgs, subprocess.run(vision() + imgs, capture_output=True, encoding="utf-8").stdout.splitlines()):
+            p = line[len(f):].split()          # the path itself may have spaces
+            fs = [p[j + 1:j + 5] for j in range(0, len(p), 5) if p[j] == "F"]
             if fs:
                 x, y, w, h = map(int, max(fs, key=lambda b: int(b[3])))
                 xs.append(x + w / 2)

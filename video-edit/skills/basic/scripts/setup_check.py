@@ -9,9 +9,8 @@ It installs nothing and never prints an API key - only whether one is there
 and looks right. Run it once after installing the plugin, and again when a
 script fails with "not found". Exit code 1 when something required is missing.
 
-Platform: macOS (Apple Silicon or Intel). Captions are checked against faces
-with Apple Vision and video is encoded with Apple VideoToolbox, so Windows and
-Linux are not supported yet.
+Platform: a Mac (Apple Silicon or Intel) or a PC with Windows 10 / 11. A Mac finds faces
+with Apple Vision and encodes with VideoToolbox; a PC uses look.py and libx264.
 """
 import glob
 import importlib.util
@@ -22,13 +21,17 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from host import FFMPEG, WIN, font_dirs
+
 HOME = os.path.expanduser("~")
 rows = []
+INSTALL_WIN = "run install_windows.ps1 (next to this script) again, see INSTALL.md"
 
 
 def add(name, ok, need, fix="", note="", used_by=""):
     rows.append({"name": name, "ok": bool(ok), "required": need == "required",
-                 "fix": "" if ok else fix, "note": note, "used_by": used_by})
+                 "fix": "" if ok else INSTALL_WIN if WIN and ("brew" in fix or "pip install" in fix) else fix, "note": note, "used_by": used_by})
 
 
 def run(cmd):
@@ -50,15 +53,15 @@ def key_state(path, prefix):
 
 def main():
     mac = platform.system() == "Darwin"
-    add("macOS", mac, "required", "these skills run on macOS for now",
+    add("Mac or Windows", mac or WIN, "required", "these skills run on a Mac or a PC with Windows",
         platform.platform(), "all")
     add("Python 3.9+", sys.version_info >= (3, 9), "required",
         "brew install python", platform.python_version(), "all")
 
-    brew = shutil.which("brew")
-    add("Homebrew", brew, "optional",
-        '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"',
-        "used for the install commands below", "setup")
+    if mac:
+        add("Homebrew", shutil.which("brew"), "optional",
+            '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"',
+            "used for the install commands below", "setup")
 
     ff = shutil.which("ffmpeg")
     add("ffmpeg", ff, "required", "brew install ffmpeg", ff or "", "all")
@@ -66,20 +69,32 @@ def main():
     if ff:
         enc = run([ff, "-hide_banner", "-encoders"])
         flt = run([ff, "-hide_banner", "-filters"])
-        add("ffmpeg: h264_videotoolbox", "h264_videotoolbox" in enc, "required",
-            "brew reinstall ffmpeg (a macOS build has VideoToolbox)", "hardware H.264", "all")
+        if mac:
+            add("ffmpeg: h264_videotoolbox", "h264_videotoolbox" in enc, "required",
+                "brew reinstall ffmpeg (a macOS build has VideoToolbox)", "hardware H.264", "all")
+        else:
+            add("ffmpeg: libx264", "libx264" in enc, "required", "brew install ffmpeg", "H.264", "all")
         add("ffmpeg: ebur128 / loudnorm", "ebur128" in flt and "loudnorm" in flt, "required",
             "brew install ffmpeg", "loudness of the mix", "music")
 
-    full = next((p for p in ("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",
-                             "/usr/local/opt/ffmpeg-full/bin/ffmpeg") if os.path.exists(p)), ff)  # Intel: one ffmpeg has it all
+    full = FFMPEG if os.path.isabs(FFMPEG) else ff   # only Homebrew keeps the one with libass apart
     fflt = run([full, "-hide_banner", "-filters"]) if full else ""
     add("ffmpeg-full (libass, burns captions)", full and " subtitles " in fflt, "required",
         "brew install ffmpeg-full", full or "", "subtitle, plan-editor")
     add("rubberband", shutil.which("rubberband"), "required",
         "brew install rubberband", "time-stretch without pitch change", "music")
-    add("swiftc (Xcode Command Line Tools)", shutil.which("swiftc"), "required",
-        "xcode-select --install", "Apple Vision: faces / hands under captions", "subtitle, plan-editor")
+    if mac:
+        add("swiftc (Xcode Command Line Tools)", shutil.which("swiftc"), "required",
+            "xcode-select --install", "Apple Vision: faces / hands under captions", "subtitle, plan-editor")
+    else:
+        add("Python: mediapipe", importlib.util.find_spec("mediapipe"), "required",
+            "python3 -m pip install mediapipe", "hands under captions", "subtitle, plan-editor")
+    if WIN:
+        import locale
+        add("Git for Windows (with Git Bash)", shutil.which("git"), "required",
+            "install Git for Windows, then quit and reopen Claude", "the commands in the skills", "all")
+        add("Python reads files as UTF-8", sys.flags.utf8_mode or locale.getpreferredencoding(False).lower() in ("utf-8", "cp65001"),
+            "required", INSTALL_WIN, "letters like č and ž in scripts and captions", "all")
 
     node = shutil.which("node")
     ver = run([node, "--version"]).strip() if node else ""
@@ -97,8 +112,7 @@ def main():
         add(f"Python: {pip}", importlib.util.find_spec(mod), need,
             f"python3 -m pip install --user {pip}", "", use)
 
-    fonts = [p for d in (f"{HOME}/Library/Fonts", "/Library/Fonts", "/System/Library/Fonts")
-             for p in glob.glob(f"{d}/Inter*")]
+    fonts = [p for d in font_dirs() for p in glob.glob(f"{d}/Inter*")]
     add("font: Inter", fonts, "required",
         "brew install --cask font-inter (or download from rsms.me/inter)",
         f"{len(fonts)} files", "subtitle, title-behind")

@@ -70,6 +70,9 @@ portrait images (photoreal frames made at 9:16) are never cropped.
 import json, base64, urllib.request, pathlib, html, argparse, re
 import numpy as np, cv2, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "basic" / "scripts"))
+from host import fix_cv2
+fix_cv2()
 import setup_diagram as SD
 import texts
 from texts import tr

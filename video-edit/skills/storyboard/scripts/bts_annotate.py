@@ -21,10 +21,12 @@ spec.json:
   ]
 }
 """
-import json, math, sys
+import json, math, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
-FONTS = ["/Library/Fonts/Inter-Bold.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+_u = os.path.expanduser
+FONTS = [_u("~/Library/Fonts/Inter-Bold.otf"), "/Library/Fonts/Inter-Bold.ttf",
+         _u("~/AppData/Local/Microsoft/Windows/Fonts/Inter-Bold.otf"), "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
          "/System/Library/Fonts/Helvetica.ttc"]
 
 

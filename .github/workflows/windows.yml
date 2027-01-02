@@ -1,0 +1,72 @@
+# The video skills on a real Windows: the installer, then a small edit from start to finish.
+name: Windows
+on:
+  push:
+    branches: [main, "windows*"]
+    paths: ["video-edit/**", "tests/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  edit:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install everything
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File video-edit\skills\basic\scripts\install_windows.ps1 -NoSkills
+      - name: Install again (must skip what is there)
+        shell: powershell
+        run: |
+          $t = Get-Date
+          powershell -NoProfile -ExecutionPolicy Bypass -File video-edit\skills\basic\scripts\install_windows.ps1 -NoSkills
+          if ($LASTEXITCODE -or ((Get-Date) - $t).TotalSeconds -gt 90) { exit 1 }
+      - &clean
+        name: Only what a member's PC has, plus what was installed
+        shell: powershell
+        run: |
+          $u = [Environment]::GetEnvironmentVariable('Path', 'User')
+          "CLEAN=C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Program Files\Git\cmd;$u" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "PYTHONUTF8=$([Environment]::GetEnvironmentVariable('PYTHONUTF8', 'User'))" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Setup check
+        shell: cmd
+        run: |
+          set "PATH=%CLEAN%"
+          "C:\Program Files\Git\bin\bash.exe" -lc "which python3 ffmpeg npx rubberband; python3 video-edit/skills/basic/scripts/setup_check.py; python3 video-edit/skills/basic/scripts/setup_check.py --json | python3 -c \"import json,sys; m=[r['name'] for r in json.load(sys.stdin) if r['required'] and not r['ok']]; print('missing:', m); sys.exit(m != ['transcription engine'])\""
+      - name: A small edit from start to finish
+        shell: cmd
+        run: |
+          set "PATH=%CLEAN%"
+          "C:\Program Files\Git\bin\bash.exe" -lc "python3 tests/edit_test.py"
+      - name: The window for a key
+        shell: cmd
+        run: |
+          set "PATH=%CLEAN%"
+          python3 -c "import sys; sys.path.insert(0, 'video-edit/skills/basic/scripts'); import ask_key as k; w = k.window('groq', 'sr'); w.after(300, lambda: (w.entry.insert(0, 'gsk_only_a_test'), w.ok.invoke())); w.mainloop(); assert k.save('groq', w.got[0]) == 'saved'; import groq_stt; assert groq_stt.available(); print('window, save and read: OK')"
+  titles:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: The claude program, as on a member's PC
+        shell: cmd
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Install everything, with the skills
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File video-edit\skills\basic\scripts\install_windows.ps1
+          if ($LASTEXITCODE) { exit 1 }
+          claude plugin list
+          Get-Content "$env:USERPROFILE\.claude\settings.json"
+      - name: Cut a person out and render a page (HyperFrames)
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
+          New-Item -ItemType Directory t | Out-Null; Set-Location t
+          curl.exe -fsSL -o face.png https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/astronaut.png
+          ffmpeg -v error -loop 1 -framerate 25 -i face.png -t 0.4 -pix_fmt yuv420p in.mp4
+          npx --yes hyperframes --version
+          npx --yes hyperframes remove-background in.mp4 -o cut.webm
+          if (-not (Test-Path cut.webm)) { exit 1 }
+          ffprobe -v error -show_entries stream=codec_name,width,height -of csv=p=0 cut.webm

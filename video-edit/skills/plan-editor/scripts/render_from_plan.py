@@ -6,7 +6,7 @@ command instead of re-running every step by hand.
 Steps, in the only order that works:
   1. read the reply (PLAN_JSON, SENTENCES_JSON, CAPTIONS_JSON, POS_JSON,
      BROLL_JSON, TITLE_JSON) and write the pieces into the work dir
-  2. zoom: build_zoom_selections.py -> cut_and_concat.sh (stops if a planned
+  2. zoom: build_zoom_selections.py -> cut_and_concat.py (stops if a planned
      word can't be found in the speech)
   3. B-roll over the zoom render (apply_broll.py) - captions go on top later
   4. captions: shift to the new clip starts if durations changed, apply text
@@ -49,15 +49,17 @@ from venc import venc
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-HOME = Path.home() / ".claude" / "skills"
+HOME = Path(__file__).resolve().parents[2]  # the skills folder, wherever the plugin is installed
 ZOOM = HOME / "zoom" / "scripts"
 PE = HOME / "plan-editor" / "scripts"
 SUB = HOME / "subtitle" / "scripts"
-FFMPEG_FULL = next((p for p in ("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg", "/usr/local/opt/ffmpeg-full/bin/ffmpeg") if os.path.exists(p)), "ffmpeg")  # keg-only, has libass
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "basic" / "scripts"))
+from host import FFMPEG as FFMPEG_FULL, subtitles
 GAP = 0.12  # empty screen between captions - the user asked for it
 
 
@@ -185,7 +187,7 @@ def main():
     changes = [(int(m.group(1)) - 1, float(m.group(2)))
                for m in re.finditer(r"clip (\d+): .* at ([\d.]+)s in clip", rep)]
     zoom_mp4 = work / "zoom.mp4"
-    run([ZOOM / "cut_and_concat.sh", P["source"], sel, zoom_mp4, work / "build"], stdout=subprocess.DEVNULL)
+    run([sys.executable, HOME / "basic" / "scripts" / "cut_and_concat.py", P["source"], sel, zoom_mp4, work / "build"], stdout=subprocess.DEVNULL)
     new_durs = clip_durations(work / "build")
     starts = [0.0]
     for d in new_durs:
@@ -273,9 +275,9 @@ def main():
             sys.exit("STOP: some captions still cover a face/hands with no free height (listed above). "
                      "Shorten them or move them in the plan-editor (send POS_JSON again), then re-run. "
                      "Only if the user looked at them and accepted: add --allow-overlap.")
-        run([FFMPEG_FULL, "-nostdin", "-y", "-i", video, "-vf", f"subtitles={ass}", *venc(18), "-pix_fmt", "yuv420p", "-c:a", "copy", out, "-loglevel", "error"])
+        run([FFMPEG_FULL, "-nostdin", "-y", "-i", video, "-vf", subtitles(ass), *venc(18), "-pix_fmt", "yuv420p", "-c:a", "copy", out, "-loglevel", "error"])
     else:
-        run(["cp", video, out])
+        shutil.copy(video, out)
 
     # 5. contact sheet
     chk = work / "chk"
@@ -287,7 +289,7 @@ def main():
              "-vf", "scale=270:480", chk / f"f_{n:02d}.png", "-loglevel", "error"])
     if checks:
         cols = min(8, len(checks))
-        run(["ffmpeg", "-nostdin", "-y", "-pattern_type", "glob", "-i", str(chk / "f_*.png"),
+        run(["ffmpeg", "-nostdin", "-y", "-i", str(chk / "f_%02d.png"),
              "-vf", f"tile={cols}x{-(-min(24, len(checks)) // cols)}", "-frames:v", "1",
              work / "sheet.jpg", "-loglevel", "error"])
     print(f"-> {out}\n   check: {work / 'sheet.jpg'} (frames at {', '.join(f'{t:.2f}' for t in sorted(checks)[:24])})",

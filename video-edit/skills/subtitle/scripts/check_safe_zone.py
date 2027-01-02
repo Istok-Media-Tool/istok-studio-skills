@@ -14,11 +14,14 @@ Usage:
 Exit code 1 when any screen is outside.
 """
 import argparse
-import os
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "basic" / "scripts"))
+from host import FFMPEG, subtitles  # noqa: E402
 
 
 def ts(x):
@@ -29,7 +32,7 @@ def ts(x):
 def main():
     ap = argparse.ArgumentParser(usage=__doc__)
     ap.add_argument("ass")
-    ap.add_argument("--ffmpeg", default=next((p for p in ("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg", "/usr/local/opt/ffmpeg-full/bin/ffmpeg") if os.path.exists(p)), "ffmpeg"))
+    ap.add_argument("--ffmpeg", default=FFMPEG)
     a = ap.parse_args()
     W, H = 1080, 1920
     ev = []
@@ -47,10 +50,9 @@ def main():
     x0z, x1z, y0z, y1z = 150 * k, 930 * k, 260 * kh, 1330 * kh
     rail_x, rail_y0, rail_y1 = 860 * k, 950 * kh, 1660 * kh
     sel = "+".join(f"between(t,{t:.3f},{t + 0.039:.3f})" for t, _, _ in ev)
-    fonts = os.path.expanduser("~/Library/Fonts")
     raw = subprocess.run([a.ffmpeg, "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i",
                           f"color=c=0x808080:s={W}x{H}:d={ev[-1][0] + 1:.2f}:r=25",
-                          "-vf", f"subtitles={a.ass}:fontsdir={fonts},select='{sel}'",
+                          "-vf", subtitles(a.ass) + f",select='{sel}'",
                           "-fps_mode", "vfr", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
                          capture_output=True, check=True).stdout
     frames = np.frombuffer(raw, np.uint8).reshape(-1, H, W)
