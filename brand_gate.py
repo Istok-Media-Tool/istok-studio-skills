@@ -54,6 +54,11 @@ language switch (`lang`, `--lang`) gets that language. No script yet: the langua
 to you in. Only prompts and code stay in English. Look over the finished page once just
 for this."""
 
+PC = """
+
+**On a PC with Windows** read `WINDOWS.md` in the folder of the `basic` skill (next to this skill's folder) before
+the first command: what to use in place of the Mac commands. Everything here works there too."""
+
 READ = """Do this once per conversation; skip it when another skill has already done it.
 
 **Know the Studio.** Call `get_studio_guide` (the Istok Studio connector) if you haven't
@@ -161,13 +166,13 @@ music), and that everybody without a brand gets the same ones. Mention that the
 brand is made once in Istok Studio (studio.istok.media). Then carry on, and list
 those choices at the end."""
 
-def stamp(text, name):
+def stamp(text, name, video=False):
     text = re.sub(re.escape(START) + r".*?" + re.escape(END) + r"\n*", "", text, flags=re.S)
     text = re.sub(re.escape(HSTART) + r".*?" + re.escape(HEND) + r"\n*", "", text, flags=re.S)
     m = re.match(r"---\n.*?\n---\n+", text, flags=re.S)
     if not m: sys.exit(f"{name}: SKILL.md has no frontmatter")
     gate = "" if name in NONE else f"{START}\n{LITE if name in LIGHT else FULL}\n{END}\n\n"
-    return f"{text[:m.end()]}{gate}{HSTART}\n{HOUSE}\n{HEND}\n\n{text[m.end():]}"
+    return f"{text[:m.end()]}{gate}{HSTART}\n{HOUSE}{PC if video else ''}\n{HEND}\n\n{text[m.end():]}"
 
 def impact(root=HERE):
     """Every place in code that would draw in Impact or a lookalike (fallbacks too)."""
@@ -188,7 +193,7 @@ def run(root=HERE, check=False):
         dirs[:] = [x for x in dirs if x not in ("node_modules", ".git")]
         if "SKILL.md" not in files: continue
         p, name = os.path.join(d, "SKILL.md"), os.path.basename(d)
-        old = open(p, encoding="utf-8").read(); new = stamp(old, name)
+        old = open(p, encoding="utf-8").read(); new = stamp(old, name, "video-edit" in os.path.relpath(p, root).split(os.sep))
         if new == old: continue
         bad.append(name)
         if not check: open(p, "w", encoding="utf-8").write(new)

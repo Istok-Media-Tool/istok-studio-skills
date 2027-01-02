@@ -84,6 +84,9 @@ buttons, lists, file titles. No English words left over from a template. A tool 
 language switch (`lang`, `--lang`) gets that language. No script yet: the language they talk
 to you in. Only prompts and code stay in English. Look over the finished page once just
 for this.
+
+**On a PC with Windows** read `WINDOWS.md` in the folder of the `basic` skill (next to this skill's folder) before
+the first command: what to use in place of the Mac commands. Everything here works there too.
 <!-- house-rules:end -->
 
 > `$SKILLS` below is the folder that holds this skill's folder: the parent of the base directory shown when the skill loads (the plugin's `skills/` folder).
@@ -416,7 +419,7 @@ Then a `.claude/launch.json` at the session root and `preview_start`:
 
 ```json
 {"version": "0.0.1", "configurations": [{"name": "plan-editor", "runtimeExecutable": "python3",
- "runtimeArgs": ["<abs>/.claude/skills/plan-editor/scripts/serve_plan_editor.py",
+ "runtimeArgs": ["<absolute path of this skill's folder>/scripts/serve_plan_editor.py",
                  "editor/widget.html", "--media", "render.mp4", "--port", "8765"], "port": 8765}]}
 ```
 

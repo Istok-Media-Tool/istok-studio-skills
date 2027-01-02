@@ -40,6 +40,22 @@ function Expand-Part([string]$File) {
   $d
 }
 
+# Git, only when there is none: the skills arrive through it and Claude gets bash from it. The portable edition,
+# because the normal installer asks for an administrator.
+function Part-Git {
+  $exe = "$Root\git\cmd\git.exe"
+  $g = Get-Command git.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $g -and -not (Works $exe @('--version'))) {
+    $f = Get-Part 'https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/PortableGit-2.56.1.2-64-bit.7z.exe' '61c3b2828a05e801c8b0f70abfd6df3d8af8c25dfd117d96aadb28f6f326f391' 'git.exe'
+    $p = Start-Process $f -ArgumentList '-y', "-o`"$Root\git`"" -PassThru -Wait -WindowStyle Hidden
+    if ($p.ExitCode -ne 0) { throw "unpacking Git: $($p.ExitCode)" }
+    Run $exe @('--version') | Out-Null
+  }
+  if (Test-Path $exe) {
+    $env:Path = "$Root\git\cmd;$env:Path"
+    [Environment]::SetEnvironmentVariable('CLAUDE_CODE_GIT_BASH_PATH', "$Root\git\bin\bash.exe", 'User')
+  }
+}
 # FFmpeg with captions (libass). ffmpeg.org links to these builds.
 function Part-Ffmpeg {
   if ((Works "$Bin\ffmpeg.exe" @('-version')) -and (Works "$Bin\ffprobe.exe" @('-version'))) { return }
@@ -90,6 +106,7 @@ function Part-Settings {
   $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
   $old = [string]$k.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
   $mine = @($Bin, $Py, "$Py\Scripts", $Node)
+  if (Test-Path "$Root\git\cmd") { $mine += "$Root\git\cmd" }
   $rest = $old -split ';' | Where-Object { $_ -and ($mine -notcontains $_) }
   $new = ($mine + $rest) -join ';'
   if ($new -ne $old) { $k.SetValue('Path', $new, 'ExpandString') }
@@ -106,7 +123,7 @@ function Find-Claude {
     Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
 }
 function Part-Skills {
-  if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) { throw 'Git for Windows is missing: install it first (INSTALL.md, Windows, step 1)' }
+  if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) { throw 'Git is missing, see above' }
   $c = Find-Claude
   if (-not $c) { throw 'the claude program was not found: add the skills by hand (INSTALL.md)' }
   try { Run $c @('plugin', 'marketplace', 'add', 'Istok-Media-Tool/istok-studio-skills') | Out-Null } catch { }   # already added
@@ -139,7 +156,7 @@ function Part-Hands {
   if ($look) { Run "$Py\python3.exe" @($look, '--get') | Out-Null }
 }
 
-$parts = [ordered]@{ 'Part-Ffmpeg' = 'video and sound'; 'Part-Rubberband' = 'music tempo'; 'Part-Node' = 'titles and animations'
+$parts = [ordered]@{ 'Part-Git' = 'Git'; 'Part-Ffmpeg' = 'video and sound'; 'Part-Rubberband' = 'music tempo'; 'Part-Node' = 'titles and animations'
   'Part-Python' = 'music, captions and faces'; 'Part-Font' = 'the Inter font'; 'Part-Settings' = 'settings' }
 if (-not $NoSkills) { $parts['Part-Skills'] = 'the Istok Studio skills' }
 $parts['Part-Hands'] = 'hands in close-ups'

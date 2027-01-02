@@ -12,3 +12,7 @@
   2027-01-01), and a finished page is opened as a page, never linked as an .html file. Both
   rules are `HOUSE` in `brand_gate.py` and go into every skill. `--check` and `publish.py`
   refuse when Impact is anywhere in the code.
+- **Everything must work on a Mac and on a PC with Windows** (Istok, 2027-01-02). What differs is in
+  `video-edit/skills/basic/scripts/host.py` and `basic/WINDOWS.md`: no symlinks, no hard-coded Homebrew or
+  `~/Library/Fonts` paths, no Swift without `look.py`. A push that touches `video-edit/` runs
+  `tests/edit_test.py` on a real Windows (GitHub Actions, "Windows"); it must be green.

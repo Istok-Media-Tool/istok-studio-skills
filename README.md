@@ -42,9 +42,8 @@ time you open Claude. To update right away: `/plugin marketplace update istok-st
 
 ## What you need
 
-- **macOS** (Apple Silicon or Intel). Captions are checked against faces with
-  Apple Vision and video is encoded with Apple VideoToolbox, so Windows and
-  Linux are not supported yet.
+- **A Mac** (Apple Silicon or Intel) **or a PC with Windows 10 / 11.** Claude installs the rest:
+  [INSTALL.md](INSTALL.md). On a PC that is one script, and the list below is for a Mac.
 - [Homebrew](https://brew.sh), then:
   `brew install ffmpeg ffmpeg-full rubberband node` and `brew install --cask font-inter`
 - Xcode Command Line Tools: `xcode-select --install`

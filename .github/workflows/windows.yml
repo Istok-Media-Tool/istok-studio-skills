@@ -15,30 +15,32 @@ jobs:
       - uses: actions/checkout@v5
       - name: Install everything
         shell: powershell
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File video-edit\skills\basic\scripts\install_windows.ps1 -NoSkills
+        run: |
+          # a new PC has no Git: the installer has to bring it
+          $env:Path = 'C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0'
+          powershell -NoProfile -ExecutionPolicy Bypass -File video-edit\skills\basic\scripts\install_windows.ps1 -NoSkills
       - name: Install again (must skip what is there)
         shell: powershell
         run: |
           $t = Get-Date
           powershell -NoProfile -ExecutionPolicy Bypass -File video-edit\skills\basic\scripts\install_windows.ps1 -NoSkills
           if ($LASTEXITCODE -or ((Get-Date) - $t).TotalSeconds -gt 90) { exit 1 }
-      - &clean
-        name: Only what a member's PC has, plus what was installed
+      - name: Only what a member's PC has, plus what was installed
         shell: powershell
         run: |
           $u = [Environment]::GetEnvironmentVariable('Path', 'User')
-          "CLEAN=C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Program Files\Git\cmd;$u" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "CLEAN=C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0;$u" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
           "PYTHONUTF8=$([Environment]::GetEnvironmentVariable('PYTHONUTF8', 'User'))" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
       - name: Setup check
         shell: cmd
         run: |
           set "PATH=%CLEAN%"
-          "C:\Program Files\Git\bin\bash.exe" -lc "which python3 ffmpeg npx rubberband; python3 video-edit/skills/basic/scripts/setup_check.py; python3 video-edit/skills/basic/scripts/setup_check.py --json | python3 -c \"import json,sys; m=[r['name'] for r in json.load(sys.stdin) if r['required'] and not r['ok']]; print('missing:', m); sys.exit(m != ['transcription engine'])\""
+          "%USERPROFILE%\.local\istok-studio\git\bin\bash.exe" -lc "which python3 ffmpeg npx rubberband; python3 video-edit/skills/basic/scripts/setup_check.py; python3 video-edit/skills/basic/scripts/setup_check.py --json | python3 -c \"import json,sys; m=[r['name'] for r in json.load(sys.stdin) if r['required'] and not r['ok']]; print('missing:', m); sys.exit(m != ['transcription engine'])\""
       - name: A small edit from start to finish
         shell: cmd
         run: |
           set "PATH=%CLEAN%"
-          "C:\Program Files\Git\bin\bash.exe" -lc "python3 tests/edit_test.py"
+          "%USERPROFILE%\.local\istok-studio\git\bin\bash.exe" -lc "python3 tests/edit_test.py"
       - name: The window for a key
         shell: cmd
         run: |
@@ -70,3 +72,12 @@ jobs:
           npx --yes hyperframes remove-background in.mp4 -o cut.webm
           if (-not (Test-Path cut.webm)) { exit 1 }
           ffprobe -v error -show_entries stream=codec_name,width,height -of csv=p=0 cut.webm
+      - name: Render a page to video (HyperFrames)
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
+          npx --yes hyperframes init page --example blank --non-interactive --skip-skills
+          Set-Location page
+          npx --yes hyperframes render -o out.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames -of csv=p=0 out.mp4
+          if (-not (Test-Path out.mp4)) { exit 1 }

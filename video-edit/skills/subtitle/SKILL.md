@@ -84,6 +84,9 @@ buttons, lists, file titles. No English words left over from a template. A tool 
 language switch (`lang`, `--lang`) gets that language. No script yet: the language they talk
 to you in. Only prompts and code stay in English. Look over the finished page once just
 for this.
+
+**On a PC with Windows** read `WINDOWS.md` in the folder of the `basic` skill (next to this skill's folder) before
+the first command: what to use in place of the Mac commands. Everything here works there too.
 <!-- house-rules:end -->
 
 > `$SKILLS` below is the folder that holds this skill's folder: the parent of the base directory shown when the skill loads (the plugin's `skills/` folder).
@@ -160,7 +163,7 @@ brew install ffmpeg-full
 
 `ffmpeg-full` is keg-only (not symlinked into PATH) - use it explicitly for
 the subtitle burn step: `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg`. On an Intel Mac
-set up with `install_intel.sh` the plain `ffmpeg` has libass: use that wherever this
+set up with `install_intel.sh`, and on Windows, the plain `ffmpeg` has libass: use that wherever this
 skill names the ffmpeg-full path.
 
 **Gotcha that actually happened:** installing `ffmpeg-full` pulled in a
@@ -382,7 +385,7 @@ python3 scripts/check_caption_overlap.py captions.ass picture.mp4 \
 
 - For every screen it renders the card alone (libass, real fonts) and
   looks at frames under it every 0.2s with Apple Vision (faces + hands;
-  the Swift helper `vision_look.swift` compiles itself on first use).
+  the Swift helper `vision_look.swift` compiles itself on first use; on a PC `look.py` in basic).
 - Head = face box + hair above + chin/beard below + 24px air. Faces in
   photos count. Hands count only when no face is in the frame (a
   close-up/insert, where the hands are the action); there the top 30% is

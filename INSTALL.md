@@ -104,9 +104,37 @@ Macs, and the result is the same.
 
 ## Windows
 
-Video editing runs on a Mac for now. Install the skills: step 2 with the `claude` program on this computer, or
-by hand as described there. For automatic updates, set `"autoUpdate": true` next to `"source"` under
-`extraKnownMarketplaces` > `istok-studio-skills` in `%USERPROFILE%\.claude\settings.json` and keep the rest of the file. Say plainly that scripts, websites and brand work, and video editing does not yet.
+Everything works on a PC with Windows 10 or 11, video editing too. Don't tell the member that something works only on
+a Mac. One script does the whole job: Git, the programs for video, the Inter font, the skills and their automatic
+updates. It needs about 3 GB free, no administrator and no password, and puts everything in the member's own folder.
+
+1. Say the two sentences and ask for the one yes (on Windows nothing asks for a password). Then run this in PowerShell,
+   in the background, and say now and then that it is still going:
+
+   ```powershell
+   $f = "$env:TEMP\install_windows.ps1"
+   curl.exe -fsSL -o $f https://raw.githubusercontent.com/Istok-Media-Tool/istok-studio-skills/main/video-edit/skills/basic/scripts/install_windows.ps1
+   powershell -NoProfile -ExecutionPolicy Bypass -File $f
+   ```
+
+   From bash, the same through `powershell.exe -NoProfile -Command "..."`.
+
+2. It ends with `Done.` or names what failed. Run it once more then: it skips what is already there. If the skills
+   fail because no `claude` is found, the member adds them by hand, as described under Mac, step 2. If anything else fails
+   again, solve it with what this computer has (`winget`, another build of the same program) and go on with the rest.
+
+3. **Check**, in a new PowerShell with the new settings:
+
+   ```powershell
+   $env:Path = [Environment]::GetEnvironmentVariable('Path','User') + ';' + [Environment]::GetEnvironmentVariable('Path','Machine'); $env:PYTHONUTF8 = '1'
+   $s = Get-ChildItem "$env:USERPROFILE\.claude\plugins" -Recurse -Filter setup_check.py | Where-Object FullName -like '*video-edit*' | Sort-Object LastWriteTime | Select-Object -Last 1
+   python3 $s.FullName
+   ```
+
+   A missing transcription key is expected: that is the member's next step. Anything else that is MISSING, fix.
+
+Claude must be quit and reopened after this, or it doesn't see the new programs. Closing the window is not enough on
+Windows: right-click its icon by the clock, then Quit.
 
 ## At the end
 

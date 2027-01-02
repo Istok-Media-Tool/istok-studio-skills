@@ -84,6 +84,9 @@ buttons, lists, file titles. No English words left over from a template. A tool 
 language switch (`lang`, `--lang`) gets that language. No script yet: the language they talk
 to you in. Only prompts and code stay in English. Look over the finished page once just
 for this.
+
+**On a PC with Windows** read `WINDOWS.md` in the folder of the `basic` skill (next to this skill's folder) before
+the first command: what to use in place of the Mac commands. Everything here works there too.
 <!-- house-rules:end -->
 
 > `$SKILLS` below is the folder that holds this skill's folder: the parent of the base directory shown when the skill loads (the plugin's `skills/` folder).
@@ -97,11 +100,12 @@ for this.
 > read it first - the person's own rules there win over every house rule below.
 
 > **First run / "not found" errors:** `python3 scripts/setup_check.py` lists what
-> this Mac is missing (ffmpeg, ffmpeg-full, rubberband, Xcode tools, Node, Python
+> this computer is missing (ffmpeg, ffmpeg-full, rubberband, Xcode tools, Node, Python
 > packages, the Inter font, transcription keys) with the command that installs
 > each. Run the install commands only after the person says yes. On an Intel Mac
 > (`uname -m` says `x86_64`) run `bash scripts/install_intel.sh` instead of any `brew`
 > command: it brings everything ready-made. Nothing in this package needs an Apple chip.
+> On Windows: `scripts/install_windows.ps1`, see `WINDOWS.md`.
 
 ## Why this skill exists
 
@@ -155,7 +159,8 @@ case "$K" in sk_*) mkdir -p ~/.config/elevenlabs && printf '%s' "$K" > ~/.config
 
 Groq: the same with `gsk_` and `~/.config/groq/api_key`. Then check it with
 `python3 scripts/stt.py <short clip> --out /tmp/stt_check` - its first word
-names the engine that answered. On Windows use a PowerShell `InputBox`.
+names the engine that answered. On Windows:
+`python3 scripts/ask_key.py groq` (or `elevenlabs`) opens the same kind of window.
 
 ### 2. Get a rough overview with a first-pass transcription
 
@@ -277,7 +282,7 @@ The guard keeps every cut outside words (see "Never cut inside a word"
 under Tight pacing) - run it before every cut, with the pads you cut with.
 By default (Istok house style), use the Tight pacing commands below instead.
 
-Read the comment block at the top of `cut_and_concat.sh` before running it
+Read the comment block at the top of `cut_and_concat.py` (`cut_and_concat.sh` only starts it) before running it
 manually or adapting it - it documents gotchas (ffmpeg stealing stdin from a
 bash loop, fade-outs eating the last syllable of a word, why each clip needs
 individual re-encoding before concat) that are easy to silently reintroduce
@@ -479,7 +484,7 @@ bounding box of every graphic against them. Move it in if it crosses.
 Istok house style: every H.264 encode, in every skill and every
 ad-hoc ffmpeg command - cuts, zoom, captions, overlays, graphics composites,
 music mixes, HyperFrames renders, previews, masters and share copies - goes
-through Apple VideoToolbox. Never pick libx264 by choice on this Mac.
+through Apple VideoToolbox. Never pick libx264 by choice on a Mac.
 
 - Scripts: `venc.py` (`*venc(18)`) and `cut_and_concat.sh` already do it.
 - By hand: `-c:v h264_videotoolbox -q:v 75` (master, ~ CRF 18),
@@ -490,7 +495,7 @@ through Apple VideoToolbox. Never pick libx264 by choice on this Mac.
   composited with ffmpeg + VideoToolbox.
 - Measured on REKLAMA 1 (164 s, graphics overlay): q 75 in 14 s vs ~2 min
   for libx264 -preset slow -crf 15, SSIM 0.996, check_video OK.
-- libx264 only where VideoToolbox does not exist (Intel, Windows, Linux).
+- libx264 only where VideoToolbox does not exist (a PC with Windows: `WINDOWS.md`).
 
 ## Line breaks - every piece of text on screen
 
@@ -524,11 +529,12 @@ phrase splits across its two lines, too.
 
 ## Shared scripts - one copy, here
 
-`stt.py`, `groq_stt.py`, `cut_and_concat.sh` and `venc.py` live ONLY in
+`stt.py`, `groq_stt.py`, `cut_and_concat.py`, `venc.py`, `host.py` (what differs
+between a Mac and a PC) and `look.py` (faces and hands without Apple Vision) live ONLY in
 `basic/scripts/`. The copies in `zoom/scripts/` (stt, groq_stt,
 cut_and_concat) and in `music/scripts/` / `plan-editor/scripts/` (venc)
-are symlinks to these, so every skill runs the same code. Fix them only
-here, never replace a link with a copy: two copies of `cut_and_concat.sh`
+only load these (no symlinks: Windows turns them into text files), so every skill runs the same code. Fix them only
+here, never put a copy there: two copies of `cut_and_concat.sh`
 had already drifted apart (the one here lacked `setsar=1`, so zoom crops
 in the third column failed to concat).
 

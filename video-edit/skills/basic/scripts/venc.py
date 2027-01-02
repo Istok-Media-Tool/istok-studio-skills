@@ -1,7 +1,7 @@
 """
 Video encoder arguments for ffmpeg: ALWAYS Apple VideoToolbox (the user's rule,
 2026-11-15: "za apsolutno sve ... uvek"). libx264 only on a machine without it
-(Intel, Windows, Linux) - never by choice on this Mac.
+(a PC with Windows) - never by choice on this Mac.
 
 VideoToolbox (h264_videotoolbox) runs on the M-series media engine: on a real
 reel it encoded ~4x faster than libx264 -preset medium (3 s vs 13 s for 30 s
